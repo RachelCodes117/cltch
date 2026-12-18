@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cltch</title>
+<meta name="theme-color" content="#14532D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#14532D; --grad:linear-gradient(90deg,#FACC15,#FACC15);
+  --bg:#F8F7F2; --surface:#fff; --surface-2:#EEF3EA; --ink:#10301C; --muted:#5D6B60; --line:#DFE6DC;
+  --accent:#16A34A; --accent-soft:#DCFCE7; --good:#16A34A; --warn:#c98000; --bad:#e0475b;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,-apple-system,sans-serif; --r:14px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+h1,h2{font-family:var(--display);line-height:1.1;margin:0;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
+.btn{border:0;border-radius:10px;padding:11px 18px;font-weight:700;background:var(--accent);color:#fff}
+.btn.grad{background:var(--grad);color:var(--brand)}
+.btn.ghost{background:var(--surface-2);color:var(--ink)}
+.btn.sm{padding:7px 12px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:default}
+.logo{font-family:var(--display);font-weight:800;font-size:44px;letter-spacing:-.04em;line-height:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:4px}
+.logo.sm{font-size:28px}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.chip.good{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}
+.chip.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.pill{background:rgba(255,255,255,.14);color:#fff;border-radius:99px;padding:6px 12px;font-weight:700;font-size:13px}
+
+/* auth */
+.auth{min-height:100vh;background:var(--brand);display:grid;place-items:center;padding:24px 16px}
+.authcard{width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px}
+.authhead{background:var(--brand);margin:-20px -20px 4px;padding:22px 20px;border-radius:var(--r) var(--r) 0 0}
+.authhead p{color:#C9E7D2;margin:6px 0 0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--surface-2);border-radius:10px;padding:4px}
+.tabs button{border:0;background:transparent;padding:8px;border-radius:8px;font-weight:700;color:var(--muted)}
+.tabs button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+form{display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:13px}
+input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.err{color:var(--bad);font-size:13px;min-height:1em}
+.note{font-size:12px;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:8px 10px}
+
+/* shell */
+.bar{background:var(--brand);padding:12px max(16px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.bar .btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:18px}
+.narrow{max-width:720px}
+.pagehd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.pagehd h1{font-size:30px}
+.yearchips{display:flex;gap:8px;flex-wrap:wrap}
+.yearchips button{border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 14px;font-weight:600}
+.yearchips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.yearchips button:disabled{opacity:.55;cursor:default}
+.gamegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.gcard{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:6px}
+.gcard:hover{border-color:var(--accent)}
+.gcard .gi{font-size:34px;line-height:1}
+.gcard b{font-family:var(--display);font-size:20px}
+
+/* questions */
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:14px}
+.qtext{font-size:20px;font-weight:700}
+.opts{display:grid;gap:8px;grid-template-columns:1fr 1fr}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line);background:var(--bg);padding:12px;border-radius:10px;font-weight:600;font-size:16px}
+.opt .k{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.why{border-radius:10px;padding:12px 14px;font-size:14px;background:var(--surface-2)}
+.bigscore{font-family:var(--display);font-size:52px;font-weight:800}
+.coinbig{font-family:var(--display);font-size:20px;font-weight:800;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 14px}
+
+/* penalty */
+.pitch{position:relative;height:230px;border-radius:var(--r);overflow:hidden;background:linear-gradient(#3fa55b,#2f8a4a)}
+.goalframe{position:absolute;left:50%;top:22px;width:300px;max-width:84%;height:120px;transform:translateX(-50%);border:6px solid #fff;border-bottom:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 2px,transparent 2px 14px),repeating-linear-gradient(0deg,rgba(255,255,255,.18) 0 2px,transparent 2px 14px)}
+.keeper{position:absolute;left:50%;bottom:0;width:46px;height:70px;margin-left:-23px;background:#ffdba2;border:3px solid var(--brand);border-radius:20px 20px 6px 6px;transition:transform .45s ease-out}
+.ball{position:absolute;left:50%;bottom:22px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#cfcfcf);box-shadow:0 2px 4px rgba(0,0,0,.3);transition:transform .45s ease-out}
+.spot{position:absolute;left:50%;bottom:16px;width:40px;height:6px;margin-left:-20px;background:rgba(255,255,255,.6);border-radius:50%}
+.bigmsg{position:absolute;left:0;right:0;top:152px;text-align:center;font-family:var(--display);font-size:34px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.shots{display:flex;gap:6px}
+.shots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);display:inline-block}
+.shots i.g{background:var(--good);border-color:var(--good)}
+.shots i.m{background:var(--bad);border-color:var(--bad)}
+
+/* blitz + match */
+.blitzbar{height:10px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.blitzbar i{display:block;height:100%;background:var(--grad);transition:width 1s linear}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mtile{min-height:92px;border-radius:12px;border:1.5px solid var(--line);background:var(--brand);color:#fff;font-weight:700;padding:8px;display:grid;place-items:center;text-align:center;font-size:13px}
+.mtile.up{background:var(--surface);color:var(--ink);border-color:var(--accent)}
+.mtile.done{background:color-mix(in srgb,var(--good) 16%,var(--surface));border-color:var(--good);color:var(--ink)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--brand);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center;z-index:20}
+.toast.on{opacity:1}
+
+@media (max-width:600px){
+  .opts{grid-template-columns:1fr}
+  .mgrid{grid-template-columns:repeat(3,1fr)}
+  .pagehd h1{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){.keeper,.ball,.blitzbar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ===== SETTINGS: paste your publishable (anon) key below ===== */
+const SUPABASE_URL = "https://jjktzwmwjfrpuenunspo.supabase.co";
+const SUPABASE_KEY = "sb_publishable_4kQdZoWU4Bm_Ee9bZcqIKQ_-7fKqfzI";
+/* ============================================================== */
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let user = null, profile = null, best = {}, GM = null, gTimer = null;
+
+function stopTimer() { if (gTimer) { clearInterval(gTimer); gTimer = null; } }
+function view(html) { stopTimer(); app.innerHTML = html; window.scrollTo(0, 0); }
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2800); }
+
+/* ---------- auth ---------- */
+let mode = "signup";
+function friendly(m) {
+  if (/invalid login/i.test(m)) return "Wrong email or password.";
+  if (/not confirmed/i.test(m)) return "Confirm your email first. Check your junk folder too.";
+  if (/already registered/i.test(m)) return "That email already has an account. Try logging in.";
+  if (/password/i.test(m) && /6/.test(m)) return "Use a password with at least 6 characters.";
+  if (/rate limit/i.test(m)) return "Too many tries. Wait a minute and try again.";
+  return m;
+}
+function renderAuth(msg) {
+  const su = mode === "signup";
+  view(`<main class="auth"><div class="card authcard">
+    <div class="authhead"><div class="logo">cltch</div><p>Study games for Year 7. Learn it, then win it.</p></div>
+    <div class="tabs" role="tablist"><button type="button" id="tSign" class="${su ? "on" : ""}">Sign up</button><button type="button" id="tLog" class="${su ? "" : "on"}">Log in</button></div>
+    <form id="af" novalidate>
+      ${su ? `<label>Nickname<input id="nick" maxlength="30" autocomplete="nickname" placeholder="e.g. Rachel"></label>` : ""}
+      <label>Email<input id="em" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></label>
+      <label>Password<input id="pw" type="password" autocomplete="${su ? "new-password" : "current-password"}" placeholder="At least 6 characters"></label>
+      <div class="err" id="err">${msg ? esc(msg) : ""}</div>
+      <button class="btn grad" id="go">${su ? "Create account" : "Log in"}</button>
+    </form>
+    ${su ? `<div class="note">We'll email you a link to confirm your account. If it's not in your inbox, check junk.</div>` : ""}
+  </div></main>`);
+  $("#tSign").onclick = () => { mode = "signup"; renderAuth(); };
+  $("#tLog").onclick = () => { mode = "login"; renderAuth(); };
+  $("#af").onsubmit = async e => {
+    e.preventDefault();
+    const em = $("#em").value.trim().toLowerCase(), pw = $("#pw").value, err = $("#err"), btn = $("#go");
+    err.textContent = "";
+    if (!/^\S+@\S+\.\S+$/.test(em)) { err.textContent = "Enter an email like name@example.com."; return; }
+    if (pw.length < 6) { err.textContent = "Use a password with at least 6 characters."; return; }
+    btn.disabled = true;
+    try {
+      if (mode === "signup") {
+        const nick = $("#nick").value.trim();
+        if (!nick) throw new Error("Add a nickname so we know what to call you.");
+        const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { data: { nickname: nick, year_level: 7 }, emailRedirectTo: location.origin } });
+        if (error) throw error;
+        if (data.user && data.user.identities && data.user.identities.length === 0) throw new Error("That email already has an account. Try logging in.");
+        if (!data.session) { renderCheck(em); return; }
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
+        if (error) throw error;
+      }
+    } catch (x) { err.textContent = friendly(x.message || String(x)); btn.disabled = false; }
+  };
+}
+function renderCheck(em) {
+  view(`<main class="auth"><div class="card authcard" style="text-align:center">
+    <div class="logo" style="margin:0 auto">cltch</div>
+    <h2 style="font-size:24px">Check your email 📬</h2>
+    <p class="muted" style="margin:0">We sent a link to <b>${esc(em)}</b>. Tap it to confirm your account, then come back and log in.</p>
+    <div class="note">Can't find it? Check your junk or spam folder and mark it "Not spam".</div>
+    <button class="btn" id="back">Go to log in</button></div></main>`);
+  $("#back").onclick = () => { mode = "login"; renderAuth(); };
+}
+
+/* ---------- data ---------- */
+async function loadHome() {
+  view(`<main class="wrap"><p class="muted">Loading…</p></main>`);
+  const [p, s] = await Promise.all([
+    sb.from("profiles").select("nickname,year_level,coins").eq("id", user.id).maybeSingle(),
+    sb.from("game_scores").select("game,score")
+  ]);
+  if (p.error) { view(`<main class="wrap"><div class="card"><h2>Couldn't load your profile</h2><p class="muted">${esc(p.error.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div></main>`); return; }
+  profile = p.data || { nickname: (user.user_metadata && user.user_metadata.nickname) || "Student", year_level: 7, coins: 0 };
+  best = {};
+  (s.data || []).forEach(r => {
+    if (r.game === "match") { if (best.match == null || r.score < best.match) best.match = r.score; }
+    else if (best[r.game] == null || r.score > best[r.game]) best[r.game] = r.score;
+  });
+  renderHome();
+}
+async function saveGame(game, score, ans, coins) {
+  const jobs = [sb.from("game_scores").insert({ game, score })];
+  if (ans.length) jobs.push(sb.from("answers").insert(ans.map(a => ({ category: a.c, correct: a.ok, source: "game" }))));
+  if (coins) jobs.push(sb.from("profiles").update({ coins: profile.coins + coins }).eq("id", user.id));
+  const res = await Promise.all(jobs);
+  const bad = res.find(r => r.error);
+  if (bad) { console.error(bad.error); toast("Couldn't save that game. Check your internet."); return false; }
+  profile.coins += coins;
+  return true;
+}
+
+/* ---------- shell ---------- */
+function bar() { return `<header class="bar"><div class="logo sm">cltch</div><div class="row"><span class="pill" id="coins">🪙 ${profile.coins}</span><button class="btn ghost sm" id="out">Sign out</button></div></header>`; }
+function bindBar() { $("#out").onclick = async () => { stopTimer(); await sb.auth.signOut(); }; }
+function renderHome() {
+  view(`${bar()}<main class="wrap">
+    <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div></div>
+    <div class="yearchips"><button class="on">Year 7</button><button disabled>Year 8 · soon</button><button disabled>Year 9 · soon</button></div>
+    <div class="gamegrid">
+      <button class="gcard" data-game="penalty"><span class="gi">⚽</span><b>Penalty Shootout</b><span class="muted">Answer a maths question to take your shot. Get it wrong and the keeper saves it.</span><span class="chip good" style="align-self:flex-start">Best: ${best.penalty != null ? best.penalty + "/5" : "–"}</span></button>
+      <button class="gcard" data-game="blitz"><span class="gi">⚡</span><b>60-Second Blitz</b><span class="muted">Answer as many as you can. Every 3 in a row boosts your combo, up to ×5.</span><span class="chip good" style="align-self:flex-start">Best: ${best.blitz != null ? best.blitz + " pts" : "–"}</span></button>
+      <button class="gcard" data-game="match"><span class="gi">🃏</span><b>Word Match</b><span class="muted">Flip tiles to match each word with its meaning in as few moves as you can.</span><span class="chip good" style="align-self:flex-start">Best: ${best.match != null ? best.match + " moves" : "–"}</span></button>
+    </div></main>`);
+  bindBar();
+  document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => ({ penalty: startPen, blitz: startBlitz, match: startMatch })[b.dataset.game]());
+}
+function endScreen(eyebrow, big, msg, nb, coins, again, game, score, ans) {
+  view(`${bar()}<main class="wrap narrow"><div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;padding:30px">
+    <div class="eyebrow">${eyebrow}</div><div class="bigscore">${big}</div><p style="margin:0">${msg}</p>
+    ${nb ? `<span class="chip good">🏆 New best!</span>` : ""}<span class="chip good">🪙 +${coins} coins</span><span class="muted" id="saving" style="font-size:13px">Saving…</span>
+    <div class="row" style="justify-content:center"><button class="btn ghost" id="gBack">All games</button><button class="btn grad" id="gAgain">Play again</button></div></div></main>`);
+  bindBar();
+  $("#gBack").onclick = renderHome; $("#gAgain").onclick = again;
+  saveGame(game, score, ans, coins).then(ok => { const s = $("#saving"); if (s) s.textContent = ok ? "Saved ✓" : "Not saved"; const c = $("#coins"); if (c) c.textContent = "🪙 " + profile.coins; });
+}
+
+/* ---------- Year 7 maths generator ---------- */
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const fmt = n => n < 0 ? "−" + (-n) : String(n);
+function mkOpts(ans, spread) {
+  const set = new Set([ans]); let g = 0;
+  while (set.size < 4 && g < 60) { g++; set.add(ans + rint(1, spread) * (Math.random() < .5 ? -1 : 1)); }
+  let k = 1; while (set.size < 4) set.add(ans + 7 * k++);
+  const o = shuffle([...set]); return { o: o.map(fmt), a: o.indexOf(ans) };
+}
+function gen7() {
+  const t = rint(0, 6); let q, ans, w, c;
+  if (t === 0) { const a = rint(-15, 15), b = rint(-15, -1); ans = a + b; c = "Integers"; q = `${fmt(a)} + (${fmt(b)}) = ?`; w = `Adding a negative is the same as subtracting: ${fmt(a)} − ${-b} = ${fmt(ans)}.`; }
+  else if (t === 1) { const a = pick([-9,-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8,9]), b = pick([-9,-7,-6,-4,-3,-2,2,3,4,6,7,9]); ans = a * b; c = "Integers"; q = `${fmt(a)} × ${fmt(b)} = ?`; w = `Same signs give a positive, different signs give a negative. ${Math.abs(a)} × ${Math.abs(b)} = ${Math.abs(ans)}, so the answer is ${fmt(ans)}.`; }
+  else if (t === 2) { const a = rint(2, 12), b = rint(2, 9), d = rint(2, 9); ans = a + b * d; c = "Order of operations"; q = `${a} + ${b} × ${d} = ?`; w = `Multiply before you add: ${b} × ${d} = ${b * d}, then ${b * d} + ${a} = ${ans}.`; }
+  else if (t === 3) { const den = pick([2,3,4,5,8,10]), num = rint(1, den - 1), k = rint(2, 12), n = den * k; ans = num * k; c = "Fractions"; q = `What is ${num}/${den} of ${n}?`; w = `${n} ÷ ${den} = ${k}, then ${k} × ${num} = ${ans}.`; }
+  else if (t === 4) { const p = pick([5,10,15,20,25,50,75]), base = rint(1, 12) * 20; ans = base * p / 100; c = "Percentages"; q = `What is ${p}% of ${base}?`; w = `10% of ${base} is ${base / 10}. ${p}% of ${base} = ${base} × ${p} ÷ 100 = ${ans}.`; }
+  else if (t === 5) { const x = rint(1, 12), m = rint(2, 9), k = rint(1, 20), r = m * x + k; ans = x; c = "Algebra"; q = `If ${m}x + ${k} = ${r}, what is x?`; w = `Take ${k} from both sides: ${m}x = ${r - k}. Then divide by ${m}: x = ${x}.`; }
+  else { const n = rint(4, 15); c = "Squares and roots"; if (Math.random() < .5) { ans = n * n; q = `What is ${n}²?`; w = `${n}² means ${n} × ${n} = ${ans}.`; } else { ans = n; q = `What is √${n * n}?`; w = `${n} × ${n} = ${n * n}, so √${n * n} = ${n}.`; } }
+  const op = mkOpts(ans, Math.max(3, Math.round(Math.abs(ans) / 5)));
+  return { q, o: op.o, a: op.a, w, c };
+}
+function optsHTML(q, attr) { return `<div class="opts">${q.o.map((o, i) => `<button class="opt" ${attr}="${i}"><span class="k">${"ABCD"[i]}</span>${esc(o)}</button>`).join("")}</div>`; }
+
+/* ---------- Penalty Shootout ---------- */
+function startPen() { GM = { res: [], ans: [], q: gen7(), busy: false }; drawPen(); }
+function drawPen() {
+  const g = GM, q = g.q;
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">Penalty Shootout · Year 7 maths</div><h1>Shot ${g.res.length + 1} of 5</h1></div>
+      <div class="row"><div class="shots">${[0,1,2,3,4].map(i => `<i class="${g.res[i] === true ? "g" : g.res[i] === false ? "m" : ""}"></i>`).join("")}</div><button class="btn ghost sm" id="gQuit">Quit</button></div></div>
+    <div class="pitch" aria-hidden="true"><div class="goalframe"><div class="keeper" id="kp"></div></div><div class="spot"></div><div class="ball" id="bl"></div><div class="bigmsg" id="bm"></div></div>
+    <div class="qcard"><div class="qtext">${esc(q.q)}</div>${optsHTML(q, "data-p")}<div id="pw"></div></div></main>`);
+  bindBar(); $("#gQuit").onclick = renderHome;
+  document.querySelectorAll("[data-p]").forEach(btn => btn.onclick = () => {
+    if (g.busy) return; g.busy = true;
+    const p = +btn.dataset.p, ok = p === q.a;
+    document.querySelectorAll("[data-p]").forEach(x => { x.disabled = true; const i = +x.dataset.p; if (i === q.a) x.classList.add("right"); else if (i === p) x.classList.add("wrong"); });
+    const side = Math.random() < .5 ? -1 : 1, dive = ok ? -side : side;
+    $("#kp").style.transform = `translateX(${dive * 80}px) rotate(${dive * 35}deg)`;
+    $("#bl").style.transform = `translate(${side * (ok ? 110 : 70)}px,${ok ? -150 : -112}px) scale(.7)`;
+    setTimeout(() => { const bm = $("#bm"); if (bm) bm.textContent = ok ? "GOAL! ⚽" : "SAVED! 🧤"; }, RM ? 0 : 450);
+    g.res.push(ok); g.ans.push({ c: q.c, ok });
+    $("#pw").innerHTML = `<div class="why"><b>${ok ? "✓ Correct." : "✗ Not quite."}</b> ${esc(q.w)}</div><div class="row end" style="margin-top:10px"><button class="btn" id="pNext">${g.res.length < 5 ? "Next shot" : "See result"}</button></div>`;
+    $("#pNext").onclick = () => { if (g.res.length < 5) { g.q = gen7(); g.busy = false; drawPen(); } else endPen(); };
+  });
+}
+function endPen() {
+  const goals = GM.res.filter(x => x).length, nb = best.penalty == null || goals > best.penalty;
+  if (nb) best.penalty = goals;
+  endScreen("Full time", goals + "/5", goals === 5 ? "Perfect shootout! 🏆" : goals >= 3 ? "You win the shootout! ⚽" : "The keeper wins this time. Go again!", nb, goals * 2 + (goals === 5 ? 10 : 0), startPen, "penalty", goals, GM.ans);
+}
+
+/* ---------- 60-Second Blitz ---------- */
+function startBlitz() {
+  GM = { left: 60, score: 0, combo: 0, right: 0, total: 0, ans: [], q: gen7(), fb: "" };
+  drawBlitz();
+  gTimer = setInterval(() => {
+    if (!GM || GM.left == null) { stopTimer(); return; }
+    GM.left--;
+    const t = $("#bt"); if (t) t.textContent = GM.left + "s";
+    const b = $("#bb"); if (b) b.style.width = (GM.left / 60 * 100) + "%";
+    if (GM.left <= 0) { stopTimer(); endBlitz(); }
+  }, 1000);
+}
+function drawBlitz() {
+  const g = GM, q = g.q, mult = Math.min(5, 1 + Math.floor(g.combo / 3));
+  const keep = gTimer; gTimer = null; // keep the clock running across redraws
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">60-Second Blitz · Year 7 maths</div><h1>${g.score} pts</h1></div><div class="row"><span class="coinbig" id="bt">${g.left}s</span><button class="btn ghost sm" id="gQuit">Quit</button></div></div>
+    <div class="blitzbar"><i id="bb" style="width:${g.left / 60 * 100}%"></i></div>
+    <div class="row"><span class="chip ${mult > 1 ? "good" : "warn"}">🔥 Combo ×${mult}</span><span class="muted" style="font-size:13px">${esc(g.fb)}</span></div>
+    <div class="qcard"><div class="qtext">${esc(q.q)}</div>${optsHTML(q, "data-b")}</div></main>`);
+  gTimer = keep;
+  bindBar(); $("#gQuit").onclick = () => { stopTimer(); GM = null; renderHome(); };
+  document.querySelectorAll("[data-b]").forEach(x => x.onclick = () => {
+    if (g.left <= 0) return;
+    g.total++; const ok = +x.dataset.b === q.a; g.ans.push({ c: q.c, ok });
+    if (ok) { g.right++; g.score += 10 * mult; g.combo++; g.fb = `✓ +${10 * mult}`; }
+    else { g.combo = 0; g.fb = `✗ It was ${q.o[q.a]}. ${q.w}`; }
+    g.q = gen7(); drawBlitz();
+  });
+}
+function endBlitz() {
+  const g = GM, nb = best.blitz == null || g.score > best.blitz;
+  if (nb) best.blitz = g.score;
+  endScreen("Time's up", g.score + " pts", `${g.right} right out of ${g.total}.`, nb, Math.min(30, Math.floor(g.score / 20)), startBlitz, "blitz", g.score, g.ans);
+}
+
+/* ---------- Word Match ---------- */
+const VOCAB = [["Reluctant","Unwilling"],["Meticulous","Very careful about details"],["Candid","Honest and direct"],["Scarce","Not enough; rare"],["Ambiguous","Could mean more than one thing"],["Diligent","Hardworking and careful"],["Benevolent","Kind and generous"],["Concise","Short and clear"],["Inevitable","Certain to happen"],["Opaque","Can't be seen through"],["Fragile","Easily broken"],["Tenacious","Doesn't give up"],["Vivid","Bright and clear"],["Conceal","Hide"],["Resilient","Bounces back after hard times"]];
+function startMatch() {
+  const v = shuffle(VOCAB).slice(0, 6);
+  const tiles = shuffle(v.flatMap((p, i) => [{ id: i, t: p[0] }, { id: i, t: p[1] }])).map((x, i) => Object.assign(x, { i }));
+  GM = { tiles, pairs: v.length, up: [], done: [], moves: 0, lock: false };
+  drawMatch();
+}
+function drawMatch() {
+  const g = GM;
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">Word Match · Year 7 vocab</div><h1>${g.done.length} of ${g.pairs} matched</h1></div><div class="row"><span class="coinbig">${g.moves} moves</span><button class="btn ghost sm" id="gQuit">Quit</button></div></div>
+    <div class="mgrid">${g.tiles.map(t => { const d = g.done.includes(t.id), u = g.up.includes(t.i); return `<button class="mtile ${d ? "done" : u ? "up" : ""}" data-m="${t.i}" ${d ? "disabled" : ""}>${d || u ? esc(t.t) : "?"}</button>`; }).join("")}</div>
+    <p class="muted" style="margin:0;font-size:13px">Each word has one tile with its meaning. Match all ${g.pairs} pairs.</p></main>`);
+  bindBar(); $("#gQuit").onclick = renderHome;
+  document.querySelectorAll("[data-m]").forEach(x => x.onclick = () => {
+    const i = +x.dataset.m; if (g.lock || g.up.includes(i)) return;
+    g.up.push(i);
+    if (g.up.length === 2) {
+      g.moves++;
+      const a = g.tiles[g.up[0]], b = g.tiles[g.up[1]];
+      if (a.id === b.id) { g.done.push(a.id); g.up = []; if (g.done.length === g.pairs) { endMatch(); return; } }
+      else { g.lock = true; drawMatch(); setTimeout(() => { if (GM !== g) return; g.up = []; g.lock = false; drawMatch(); }, 900); return; }
+    }
+    drawMatch();
+  });
+}
+function endMatch() {
+  const g = GM, nb = best.match == null || g.moves < best.match;
+  if (nb) best.match = g.moves;
+  endScreen("All matched", g.moves + " moves", g.moves <= g.pairs + 2 ? "Incredible memory! 🧠" : "Nice work. Can you do it in fewer moves?", nb, 8 + (g.moves <= g.pairs + 3 ? 4 : 0), startMatch, "match", g.moves, []);
+}
+
+/* ---------- start ---------- */
+if (SUPABASE_KEY.startsWith("PASTE_")) {
+  view(`<main class="auth"><div class="card authcard"><div class="logo">cltch</div><h2 style="font-size:22px">Almost there</h2><p class="muted" style="margin:0">Paste your Supabase publishable key into <b>index.html</b> where it says PASTE_YOUR_PUBLISHABLE_KEY_HERE.</p></div></main>`);
+} else {
+  sb.auth.onAuthStateChange((_event, session) => {
+    const u = session ? session.user : null;
+    if (u && user && u.id === user.id && profile) { user = u; return; }
+    user = u; profile = null; GM = null;
+    setTimeout(() => { if (user) loadHome(); else renderAuth(); }, 0);
+  });
+}
+</script>
+</body>
+</html>
