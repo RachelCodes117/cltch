@@ -56,7 +56,7 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.
 /* shell */
 .bar{background:var(--brand);padding:12px max(16px,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
 .bar .btn.ghost{background:rgba(255,255,255,.14);color:#fff}
-.wrap{max-width:900px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 104px;display:flex;flex-direction:column;gap:18px}
 .narrow{max-width:720px}
 .pagehd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .pagehd h1{font-size:30px}
@@ -102,6 +102,40 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.
 .mtile.up{background:var(--surface);color:var(--ink);border-color:var(--accent)}
 .mtile.done{background:color-mix(in srgb,var(--good) 16%,var(--surface));border-color:var(--good);color:var(--ink)}
 
+/* home sections */
+.sechd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:10px 0 -4px}
+.sechd h2{font-size:22px}
+.daily{background:var(--brand);color:#fff;border-radius:var(--r);padding:20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.daily .eyebrow{color:#C9E7D2}
+.daily h2{font-size:24px;margin-top:4px}
+.daily p{margin:4px 0 0;color:#C9E7D2}
+.topicgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.vcard{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:0;overflow:hidden;display:flex;flex-direction:column}
+.vcard:hover{border-color:var(--accent)}
+.vthumb{position:relative;aspect-ratio:16/9;background:var(--brand) center/cover no-repeat}
+.vthumb::after{content:"▶";position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:grid;place-items:center;font-size:18px}
+.vcard .vb{padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.vidwrap{position:relative;aspect-ratio:16/9;border-radius:var(--r);overflow:hidden;background:#000}
+.vidwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.lesson h3{font-family:var(--display);font-size:18px;margin:6px 0 4px}
+.lesson p{margin:0 0 8px}
+.lesson ul{margin:0 0 8px;padding-left:20px}
+.ex{background:var(--surface-2);border-radius:10px;padding:12px 14px;margin:6px 0 10px}
+.ex code{font-family:ui-monospace,Menlo,monospace;font-weight:700}
+.tip{border-left:4px solid #FACC15;background:#FEF9E1;border-radius:8px;padding:10px 14px}
+
+/* whiteboard */
+.wbfab{position:fixed;right:18px;bottom:18px;width:58px;height:58px;border-radius:50%;border:0;background:var(--grad);font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:15}
+.wb{position:fixed;inset:0;background:rgba(16,48,28,.55);z-index:30;display:grid;place-items:center;padding:16px}
+.wb[hidden],.wbfab[hidden]{display:none}
+.wbpanel{background:#fff;border-radius:var(--r);width:min(1000px,100%);height:min(720px,100%);display:flex;flex-direction:column;overflow:hidden}
+.wbbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pen{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.pen.on{box-shadow:0 0 0 3px var(--accent)}
+.wbtool{border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 10px;font-weight:700;font-size:13px}
+.wbtool.on{border-color:var(--accent);background:var(--accent-soft)}
+#wbc{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:crosshair;background-color:#fff;background-image:linear-gradient(#EEF3EA 1px,transparent 1px),linear-gradient(90deg,#EEF3EA 1px,transparent 1px);background-size:28px 28px}
+
 /* leaderboard */
 .lbrow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .lbrow:last-child{border-bottom:0}
@@ -138,6 +172,20 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 <body>
 <div id="app"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button class="wbfab" id="wbFab" hidden aria-label="Open whiteboard" title="Whiteboard">✏️</button>
+<div class="wb" id="wb" hidden role="dialog" aria-label="Whiteboard"><div class="wbpanel">
+  <div class="wbbar"><b style="font-family:var(--display);font-size:18px">✏️ Whiteboard</b>
+    <div class="row">
+      <button class="pen on" data-pen="#10301C" style="background:#10301C" aria-label="Black pen"></button>
+      <button class="pen" data-pen="#2563EB" style="background:#2563EB" aria-label="Blue pen"></button>
+      <button class="pen" data-pen="#DC2626" style="background:#DC2626" aria-label="Red pen"></button>
+      <button class="pen" data-pen="#16A34A" style="background:#16A34A" aria-label="Green pen"></button>
+      <button class="wbtool" id="wbErase">🧽 Eraser</button>
+      <button class="wbtool" id="wbClear">🗑️ Clear</button>
+      <button class="btn sm" id="wbClose">Done</button>
+    </div></div>
+  <canvas id="wbc"></canvas>
+</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
@@ -224,10 +272,12 @@ function renderCheck(em) {
 /* ---------- data ---------- */
 async function loadHome() {
   view(`<main class="wrap"><p class="muted">Loading…</p></main>`);
-  const [p, s] = await Promise.all([
+  const [p, s, dq] = await Promise.all([
     sb.from("profiles").select("nickname,year_level,coins,bio,avatar,avatar_bg").eq("id", user.id).maybeSingle(),
-    sb.from("game_scores").select("game,score")
+    sb.from("game_scores").select("game,score"),
+    sb.from("answers").select("correct").eq("source", "daily").gte("created_at", midnightISO()).limit(1)
   ]);
+  daily = dq.data && dq.data.length ? { correct: dq.data[0].correct } : false;
   if (p.error) { view(`<main class="wrap"><div class="card"><h2>Couldn't load your profile</h2><p class="muted">${esc(p.error.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div></main>`); return; }
   profile = Object.assign({ bio: "", avatar: AVATARS[0], avatar_bg: AV_BGS[0] }, p.data || { nickname: (user.user_metadata && user.user_metadata.nickname) || "Student", year_level: 7, coins: 0 });
   best = {};
@@ -252,17 +302,35 @@ async function saveGame(game, score, ans, coins) {
 function bar() { return `<header class="bar"><button class="logobtn" id="logo" aria-label="Go to home"><span class="logo sm">cltch</span></button><div class="row"><span class="pill" id="coins">🪙 ${profile.coins}</span><button class="avbtn" id="meBtn" aria-label="Edit profile">${avHTML(profile.avatar, profile.avatar_bg)}</button><button class="btn ghost sm" id="out">Sign out</button></div></header>`; }
 function bindBar() { $("#logo").onclick = () => { stopTimer(); GM = null; renderHome(); }; $("#meBtn").onclick = () => { stopTimer(); GM = null; renderProfile(); }; $("#out").onclick = async () => { stopTimer(); await sb.auth.signOut(); }; }
 function renderHome() {
+  const dq = dailyQ();
   view(`${bar()}<main class="wrap">
     <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div>
     <div class="yearchips"><button class="on">Year 7</button><button disabled>Year 8 · soon</button><button disabled>Year 9 · soon</button></div>
+
+    <section class="daily"><div><div class="eyebrow">🎯 Daily challenge · ${todayKey()}</div>
+      ${daily ? `<h2>${daily.correct ? "You nailed today's challenge ✅" : "Done for today ✅"}</h2><p>A new question drops at midnight.</p>`
+              : `<h2>One question. +10 coins.</h2><p>Today's topic: ${esc(dq.c)}</p>`}</div>
+      ${daily ? "" : `<button class="btn grad" id="dPlay">Play today's challenge</button>`}</section>
+
+    <div class="sechd"><h2>🎮 Games</h2><span class="muted">Play to earn coins</span></div>
     <div class="gamegrid">
       <button class="gcard" data-game="penalty"><span class="gi">⚽</span><b>Penalty Shootout</b><span class="muted">Answer a maths question to take your shot. Get it wrong and the keeper saves it.</span><span class="chip good" style="align-self:flex-start">Best: ${best.penalty != null ? best.penalty + "/5" : "–"}</span></button>
       <button class="gcard" data-game="blitz"><span class="gi">⚡</span><b>60-Second Blitz</b><span class="muted">Answer as many as you can. Every 3 in a row boosts your combo, up to ×5.</span><span class="chip good" style="align-self:flex-start">Best: ${best.blitz != null ? best.blitz + " pts" : "–"}</span></button>
       <button class="gcard" data-game="match"><span class="gi">🃏</span><b>Word Match</b><span class="muted">Flip tiles to match each word with its meaning in as few moves as you can.</span><span class="chip good" style="align-self:flex-start">Best: ${best.match != null ? best.match + " moves" : "–"}</span></button>
-    </div></main>`);
+    </div>
+
+    <div class="sechd"><h2>📖 Quick lessons</h2><span class="muted">2-minute reads, then practise</span></div>
+    <div class="topicgrid">${TOPICS.map(t => `<button class="gcard" data-lesson="${t.id}"><span class="gi">${t.icon}</span><b style="font-size:17px">${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.blurb)}</span></button>`).join("")}</div>
+
+    <div class="sechd"><h2>🎬 Videos</h2><span class="muted">Watch, then answer questions underneath</span></div>
+    <div class="topicgrid">${TOPICS.map(t => `<button class="vcard" data-video="${t.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${t.vid}/hqdefault.jpg')"></span><span class="vb"><b>${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.vt)} · ${t.vd}</span></span></button>`).join("")}</div>
+  </main>`);
   bindBar();
   $("#lbBtn").onclick = () => renderLB();
+  const dp = $("#dPlay"); if (dp) dp.onclick = renderDaily;
   document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => ({ penalty: startPen, blitz: startBlitz, match: startMatch })[b.dataset.game]());
+  document.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.lesson), "lesson"));
+  document.querySelectorAll("[data-video]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.video), "video"));
 }
 function endScreen(eyebrow, big, msg, nb, coins, again, game, score, ans) {
   view(`${bar()}<main class="wrap narrow"><div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;padding:30px">
@@ -297,6 +365,165 @@ async function renderLB(game) {
   if (!data.some(r => r.me) && best[g] != null) html += `<div class="lbrow me"><span class="rank">–</span>${avHTML(profile.avatar, profile.avatar_bg)}<span class="lbname"><b>${esc(profile.nickname)} (you)</b></span><span class="lbscore">${best[g]}${LBN[g][1]}</span></div>`;
   el.innerHTML = html;
 }
+
+/* ---------- Topics: lessons + videos ---------- */
+const TOPICS = [
+  { id: "neg", name: "Negative numbers", icon: "➖", types: [0, 1], blurb: "Adding, subtracting and multiplying with negatives",
+    vid: "OAoLCXpao6s", vt: "Math Antics: Negative Numbers", vd: "8:26",
+    lesson: `<p>Negative numbers are numbers <b>below zero</b>. On a number line, the further left you go, the smaller the number. So −5 is smaller than −2.</p>
+      <h3>The rules</h3>
+      <ul><li><b>Adding a negative</b> is the same as subtracting: <code>7 + (−3) = 7 − 3 = 4</code></li>
+      <li><b>Subtracting a negative</b> is the same as adding: <code>5 − (−2) = 5 + 2 = 7</code></li>
+      <li><b>Multiplying or dividing:</b> same signs give a <b>positive</b>, different signs give a <b>negative</b></li></ul>
+      <div class="ex"><code>(−4) × (−3) = 12</code> (same signs → positive)<br><code>(−4) × 3 = −12</code> (different signs → negative)</div>
+      <div class="tip">💡 Do the sum without the signs first (4 × 3 = 12), then work out the sign.</div>` },
+  { id: "ooo", name: "Order of operations", icon: "🧮", types: [2], blurb: "BODMAS: what to do first",
+    vid: "dAgfnK528RA", vt: "Math Antics: Order of Operations", vd: "9:40",
+    lesson: `<p>When a sum has more than one operation, do them in this order. In Australia it's called <b>BODMAS</b>:</p>
+      <ul><li><b>B</b>rackets first</li><li><b>O</b>rders (powers and square roots)</li><li><b>D</b>ivision and <b>M</b>ultiplication, left to right</li><li><b>A</b>ddition and <b>S</b>ubtraction, left to right</li></ul>
+      <div class="ex"><code>4 + 3 × 5</code> → multiply first: <code>3 × 5 = 15</code> → <code>4 + 15 = 19</code> (not 35!)<br><code>(4 + 3) × 5</code> → brackets first: <code>7 × 5 = 35</code></div>
+      <div class="tip">💡 × and ÷ are a team, and so are + and −. Inside a team, just go left to right.</div>` },
+  { id: "frac", name: "Fractions of a number", icon: "🍕", types: [3], blurb: "Finding ¾ of 20 and more",
+    vid: "qmfXyR7Z6Lk", vt: "Math Antics: Multiplying Fractions", vd: "5:42",
+    lesson: `<p>In maths, <b>"of" means ×</b>. To find a fraction of a number, <b>divide by the bottom, then times by the top</b>.</p>
+      <div class="ex"><b>¾ of 20:</b> <code>20 ÷ 4 = 5</code>, then <code>5 × 3 = 15</code><br><b>⅖ of 35:</b> <code>35 ÷ 5 = 7</code>, then <code>7 × 2 = 14</code></div>
+      <div class="tip">💡 Quick check: if the fraction is less than 1, your answer must be smaller than the number you started with.</div>` },
+  { id: "pct", name: "Percentages", icon: "💯", types: [4], blurb: "Mental tricks for any % of a number",
+    vid: "rR95Cbcjzus", vt: "Math Antics: Finding a Percent of a Number", vd: "7:32",
+    lesson: `<p><b>Percent means "out of 100"</b>. The trick is to build every percentage from easy ones:</p>
+      <ul><li><b>10%</b> → divide by 10</li><li><b>5%</b> → half of 10%</li><li><b>50%</b> → halve it</li><li><b>25%</b> → halve it twice</li><li><b>1%</b> → divide by 100</li></ul>
+      <div class="ex"><b>15% of 80:</b> 10% is <code>8</code>, 5% is <code>4</code> → <code>8 + 4 = 12</code><br><b>75% of 60:</b> 25% is <code>15</code> → <code>3 × 15 = 45</code></div>
+      <div class="tip">💡 Start from 10% and add or double your way to the answer.</div>` },
+  { id: "alg", name: "Solving equations", icon: "🔤", types: [5], blurb: "Find x in two steps",
+    vid: "LDIiYKYvvdA", vt: "Math Antics: Solving 2-Step Equations", vd: "10:29",
+    lesson: `<p>The goal is to get <b>x on its own</b>. Do the <b>opposite</b> operation to <b>both sides</b>. Undo + or − first, then × or ÷.</p>
+      <div class="ex"><code>3x + 5 = 20</code><br>Take 5 from both sides: <code>3x = 15</code><br>Divide both sides by 3: <code>x = 5</code></div>
+      <div class="tip">💡 Always check: put your answer back in. <code>3 × 5 + 5 = 20</code> ✓</div>` },
+  { id: "sq", name: "Squares and roots", icon: "🟩", types: [6], blurb: "n², √ and perfect squares",
+    vid: "B4zejSI8zho", vt: "Math Antics: Exponents and Square Roots", vd: "11:08",
+    lesson: `<p><b>Squaring</b> means multiplying a number by itself: <code>7² = 7 × 7 = 49</code>.</p>
+      <p>A <b>square root</b> does the opposite. It asks "what number times itself makes this?": <code>√49 = 7</code>.</p>
+      <div class="ex"><b>Perfect squares to know:</b><br>1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225</div>
+      <div class="tip">💡 Learn the squares up to 15². They show up everywhere, including selective entry tests.</div>` }
+];
+const topicById = id => TOPICS.find(t => t.id === id);
+
+function mountPractice(el, topic) {
+  const N = 5; let q, n = 0, right = 0, ans = [];
+  const next = () => { q = gen7(topic.types); draw(); };
+  const draw = () => {
+    el.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><div class="eyebrow">Practice · ${esc(topic.name)}</div><span class="chip">${n + 1} of ${N}</span></div>
+      <div class="qtext">${esc(q.q)}</div>${optsHTML(q, "data-pr")}<div class="prw"></div></div>`;
+    el.querySelectorAll("[data-pr]").forEach(b => b.onclick = () => {
+      const p = +b.dataset.pr, ok = p === q.a;
+      el.querySelectorAll("[data-pr]").forEach(x => { x.disabled = true; const i = +x.dataset.pr; if (i === q.a) x.classList.add("right"); else if (i === p) x.classList.add("wrong"); });
+      if (ok) right++; ans.push({ c: q.c, ok }); n++;
+      el.querySelector(".prw").innerHTML = `<div class="why"><b>${ok ? "✓ Correct." : "✗ Not quite."}</b> ${esc(q.w)}</div><div class="row end" style="margin-top:10px"><button class="btn" data-prn>${n < N ? "Next question" : "See score"}</button></div>`;
+      el.querySelector("[data-prn]").onclick = () => n < N ? next() : done();
+    });
+  };
+  const done = () => {
+    const rows = ans.map(a => ({ category: a.c, correct: a.ok, source: "trainer" }));
+    el.innerHTML = `<div class="qcard" style="text-align:center;align-items:center"><div class="eyebrow">Practice done</div><div class="bigscore">${right}/${N}</div>
+      <p style="margin:0">${right === N ? "Perfect! 🔥" : right >= 3 ? "Nice work 💪" : "Keep going, you'll get it 🙌"}</p><button class="btn grad" data-pra>Practice again</button></div>`;
+    el.querySelector("[data-pra]").onclick = () => { n = 0; right = 0; ans = []; next(); };
+    sb.from("answers").insert(rows).then(r => { if (r.error) console.error(r.error); });
+  };
+  next();
+}
+
+function topicPage(t, mode) {
+  const isVid = mode === "video";
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">${isVid ? "🎬 Video" : "📖 Quick lesson"} · Year 7 maths</div><h1>${t.icon} ${esc(isVid ? t.vt : t.name)}</h1></div><button class="btn ghost sm" id="tBack">All games</button></div>
+    ${isVid ? `<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/${t.vid}?rel=0" title="${esc(t.vt)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+      <p class="muted" style="margin:0;font-size:13px">Video by Math Antics. Not loading? <a href="https://www.youtube.com/watch?v=${t.vid}" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>`
+      : `<div class="card lesson">${t.lesson}</div>`}
+    <div class="row"><button class="btn ghost" id="tWb">✏️ Open whiteboard</button><button class="btn ghost" id="tOther">${isVid ? "📖 Read the quick lesson" : "🎬 Watch the video"}</button></div>
+    <div class="sechd"><h2>🎯 Your turn</h2><span class="muted">5 questions on ${esc(t.name.toLowerCase())}</span></div>
+    <div id="tPrac"></div></main>`);
+  bindBar();
+  $("#tBack").onclick = renderHome;
+  $("#tWb").onclick = openWB;
+  $("#tOther").onclick = () => topicPage(t, isVid ? "lesson" : "video");
+  mountPractice($("#tPrac"), t);
+}
+
+/* ---------- Daily challenge ---------- */
+let daily = null; // false = not done today, { correct } = done
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const midnightISO = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); };
+function seeded(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function dailyQ() { const old = Math.random; Math.random = seeded("cltch-" + todayKey()); try { return gen7(); } finally { Math.random = old; } }
+function renderDaily() {
+  if (daily) { renderHome(); return; }
+  const q = dailyQ(); let busy = false;
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">🎯 Daily challenge · ${todayKey()}</div><h1>Today's question</h1></div><button class="btn ghost sm" id="dBack">All games</button></div>
+    <p class="muted" style="margin:0">One shot only. Right answer: <b>+10 coins</b>. Wrong answer: <b>+3</b> for trying.</p>
+    <div class="qcard"><div class="eyebrow">${esc(q.c)}</div><div class="qtext">${esc(q.q)}</div>${optsHTML(q, "data-d")}<div id="dw"></div></div></main>`);
+  bindBar(); $("#dBack").onclick = renderHome;
+  document.querySelectorAll("[data-d]").forEach(b => b.onclick = async () => {
+    if (busy) return; busy = true;
+    const p = +b.dataset.d, ok = p === q.a, coins = ok ? 10 : 3;
+    document.querySelectorAll("[data-d]").forEach(x => { x.disabled = true; const i = +x.dataset.d; if (i === q.a) x.classList.add("right"); else if (i === p) x.classList.add("wrong"); });
+    $("#dw").innerHTML = `<div class="why"><b>${ok ? "✓ Correct! +10 coins 🪙" : "✗ Not quite. +3 coins for trying 🪙"}</b> ${esc(q.w)}</div><p class="muted" id="dSave" style="margin:8px 0 0;font-size:13px">Saving…</p><div class="row end" style="margin-top:10px"><button class="btn grad" id="dHome">Back to home</button></div>`;
+    $("#dHome").onclick = renderHome;
+    const r = await Promise.all([
+      sb.from("answers").insert({ category: q.c, correct: ok, source: "daily" }),
+      sb.from("profiles").update({ coins: profile.coins + coins }).eq("id", user.id)
+    ]);
+    const bad = r.find(x => x.error);
+    const s = $("#dSave");
+    if (bad) { console.error(bad.error); if (s) s.textContent = "Couldn't save. Check your internet."; busy = false; return; }
+    profile.coins += coins; daily = { correct: ok };
+    if (s) s.textContent = "Saved ✓ Come back tomorrow for a new one.";
+    const c = $("#coins"); if (c) c.textContent = "🪙 " + profile.coins;
+  });
+}
+
+/* ---------- Whiteboard ---------- */
+const WB = { ctx: null, color: "#10301C", eraser: false, down: false, last: null };
+function wbResize() {
+  const c = $("#wbc"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+  if (!w || !h || (c.width === w && c.height === h && WB.ctx)) return;
+  let snap = null;
+  if (c.width && c.height && WB.ctx) { snap = document.createElement("canvas"); snap.width = c.width; snap.height = c.height; snap.getContext("2d").drawImage(c, 0, 0); }
+  c.width = w; c.height = h; WB.ctx = c.getContext("2d");
+  if (snap) WB.ctx.drawImage(snap, 0, 0);
+}
+function openWB() { $("#wb").hidden = false; requestAnimationFrame(wbResize); }
+function closeWB() { $("#wb").hidden = true; }
+(function initWB() {
+  const c = $("#wbc");
+  const pt = e => { const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1; return [(e.clientX - r.left) * d, (e.clientY - r.top) * d]; };
+  const stroke = (a, b) => {
+    const x = WB.ctx, d = window.devicePixelRatio || 1;
+    x.globalCompositeOperation = WB.eraser ? "destination-out" : "source-over";
+    x.strokeStyle = WB.color; x.lineWidth = (WB.eraser ? 26 : 3) * d; x.lineCap = "round"; x.lineJoin = "round";
+    x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0] + .01, b[1]); x.stroke();
+  };
+  c.addEventListener("pointerdown", e => { if (!WB.ctx) wbResize(); c.setPointerCapture(e.pointerId); WB.down = true; WB.last = pt(e); stroke(WB.last, WB.last); });
+  c.addEventListener("pointermove", e => { if (!WB.down) return; const p = pt(e); stroke(WB.last, p); WB.last = p; });
+  ["pointerup", "pointercancel"].forEach(ev => c.addEventListener(ev, () => { WB.down = false; }));
+  document.querySelectorAll("[data-pen]").forEach(b => b.onclick = () => {
+    WB.color = b.dataset.pen; WB.eraser = false; $("#wbErase").classList.remove("on");
+    document.querySelectorAll("[data-pen]").forEach(x => x.classList.toggle("on", x === b));
+  });
+  $("#wbErase").onclick = () => { WB.eraser = !WB.eraser; $("#wbErase").classList.toggle("on", WB.eraser); };
+  $("#wbClear").onclick = () => { if (WB.ctx) WB.ctx.clearRect(0, 0, c.width, c.height); };
+  $("#wbClose").onclick = closeWB;
+  $("#wbFab").onclick = openWB;
+  $("#wb").addEventListener("click", e => { if (e.target.id === "wb") closeWB(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#wb").hidden) closeWB(); });
+  window.addEventListener("resize", () => { if (!$("#wb").hidden) wbResize(); });
+})();
 
 /* ---------- Profile ---------- */
 function renderProfile() {
@@ -353,8 +580,8 @@ function mkOpts(ans, spread) {
   let k = 1; while (set.size < 4) set.add(ans + 7 * k++);
   const o = shuffle([...set]); return { o: o.map(fmt), a: o.indexOf(ans) };
 }
-function gen7() {
-  const t = rint(0, 6); let q, ans, w, c;
+function gen7(types) {
+  const t = types ? pick(types) : rint(0, 6); let q, ans, w, c;
   if (t === 0) { const a = rint(-15, 15), b = rint(-15, -1); ans = a + b; c = "Integers"; q = `${fmt(a)} + (${fmt(b)}) = ?`; w = `Adding a negative is the same as subtracting: ${fmt(a)} − ${-b} = ${fmt(ans)}.`; }
   else if (t === 1) { const a = pick([-9,-8,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,8,9]), b = pick([-9,-7,-6,-4,-3,-2,2,3,4,6,7,9]); ans = a * b; c = "Integers"; q = `${fmt(a)} × ${fmt(b)} = ?`; w = `Same signs give a positive, different signs give a negative. ${Math.abs(a)} × ${Math.abs(b)} = ${Math.abs(ans)}, so the answer is ${fmt(ans)}.`; }
   else if (t === 2) { const a = rint(2, 12), b = rint(2, 9), d = rint(2, 9); ans = a + b * d; c = "Order of operations"; q = `${a} + ${b} × ${d} = ?`; w = `Multiply before you add: ${b} × ${d} = ${b * d}, then ${b * d} + ${a} = ${ans}.`; }
@@ -472,7 +699,8 @@ if (SUPABASE_KEY.startsWith("PASTE_")) {
   sb.auth.onAuthStateChange((_event, session) => {
     const u = session ? session.user : null;
     if (u && user && u.id === user.id && profile) { user = u; return; }
-    user = u; profile = null; GM = null;
+    user = u; profile = null; GM = null; daily = null;
+    $("#wbFab").hidden = !u; if (!u) closeWB();
     setTimeout(() => { if (user) loadHome(); else renderAuth(); }, 0);
   });
 }
