@@ -230,6 +230,7 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="textbook-maths.js"></script>
+<script src="textbook-humanities.js"></script>
 <script>
 /* ===== SETTINGS: paste your publishable (anon) key below ===== */
 const SUPABASE_URL = "https://lnpsfzrzobjhxaslbuod.supabase.co";
@@ -368,14 +369,14 @@ function renderHome() {
     <div class="topicgrid">${TOPICS.map(t => `<button class="vcard" data-video="${t.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${t.vid}/hqdefault.jpg')"></span><span class="vb"><b>${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.vt)} · ${t.vd}</span></span></button>`).join("")}</div>
 
     <div class="sechd"><h2>📚 Textbook</h2><span class="muted">Victorian Curriculum 2.0</span></div>
-    <section class="tbbanner"><div><div class="eyebrow">Year 7 Maths · ${window.TB_MATHS ? window.TB_MATHS.chapters.length : 23} chapters</div><h2>Your whole year, in one place</h2>
-      <p class="muted" style="margin:4px 0 0">Every Year 7 maths topic, with lessons, diagrams and practice questions. English, Science and Humanities are coming soon.</p></div>
+    <section class="tbbanner"><div><div class="eyebrow">Year 7 · Maths + Humanities · ${BOOKS().reduce((n, b) => n + b.chapters.length, 0)} chapters</div><h2>Your whole year, in one place</h2>
+      <p class="muted" style="margin:4px 0 0">Lessons, diagrams and practice questions for Maths, History, Geography, Civics and Economics. English and Science are coming soon.</p></div>
       <button class="btn grad" id="tbOpen">Open the textbook</button></section>
   </main>`);
   bindBar();
   $("#lbBtn").onclick = () => renderLB();
   $("#prBtn").onclick = renderProgress;
-  $("#tbBtn").onclick = renderTextbook; $("#tbOpen").onclick = renderTextbook;
+  $("#tbBtn").onclick = () => renderTextbook(); $("#tbOpen").onclick = () => renderTextbook();
   const dp = $("#dPlay"); if (dp) dp.onclick = renderDaily;
   document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => ({ penalty: startPen, blitz: startBlitz, match: startMatch })[b.dataset.game]());
   document.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.lesson), "lesson"));
@@ -500,28 +501,36 @@ function topicPage(t, mode) {
 
 /* ---------- Textbook ---------- */
 const TB_VIDEO = { n1: "sq", n5: "frac", n6: "ooo", n7: "pct", n8: "neg", a3: "alg" };
-async function renderTextbook() {
-  const TB = window.TB_MATHS;
-  if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">Make sure textbook-maths.js is in the same folder as index.html.</p></div></main>`); bindBar(); return; }
+if (window.TB_MATHS) Object.assign(window.TB_MATHS, { key: "maths", short: "Maths", icon: "🧮" });
+const BOOKS = () => [window.TB_MATHS, window.TB_HUM].filter(Boolean);
+const BOOK_INTRO = {
+  maths: n => `${n} chapters covering every Level 7 maths content description. Each one has a lesson and 8 practice questions.`,
+  hum: n => `${n} chapters across History, Geography, Civics and Citizenship, and Economics and Business. Victoria teaches Humanities as Levels 7 and 8 together, so this book focuses on the Year 7 topics.`
+};
+async function renderTextbook(key) {
+  const books = BOOKS(); const TB = books.find(b => b.key === key) || books[0];
+  if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">Make sure the textbook files are in the same folder as index.html.</p></div></main>`); bindBar(); return; }
   view(`${bar()}<main class="wrap narrow">
-    <div class="pagehd"><div><div class="eyebrow">📚 Cltch Textbook · Victorian Curriculum 2.0</div><h1>Year 7 Textbook</h1></div><button class="btn ghost sm" id="tbBack">All games</button></div>
-    <div class="yearchips"><button class="on">🧮 Maths</button><button disabled>📝 English · soon</button><button disabled>🔬 Science · soon</button><button disabled>🌏 Humanities · soon</button></div>
-    <p class="muted" style="margin:0">${TB.chapters.length} chapters covering every Level 7 maths content description. Each one has a lesson and 8 practice questions.</p>
+    <div class="pagehd"><div><div class="eyebrow">📚 Cltch Textbook · Victorian Curriculum 2.0</div><h1>${esc(TB.title)}</h1></div><button class="btn ghost sm" id="tbBack">All games</button></div>
+    <div class="yearchips">${books.map(b => `<button data-book="${b.key}" class="${b.key === TB.key ? "on" : ""}">${b.icon} ${esc(b.short)}</button>`).join("")}<button disabled>📝 English · soon</button><button disabled>🔬 Science · soon</button></div>
+    <p class="muted" style="margin:0">${(BOOK_INTRO[TB.key] || (n => n + " chapters."))(TB.chapters.length)}</p>
     ${TB.units.map(u => `<div class="sechd"><h2>${esc(u.name)}</h2><span class="muted">${u.chapters.length} chapter${u.chapters.length > 1 ? "s" : ""}</span></div>
       <div class="card" style="padding:0;overflow:hidden;margin-top:12px">${u.chapters.map(c => `<button class="chrow" data-ch="${c.id}"><span class="chnum">${c.num}</span><span class="chi">${c.icon}</span><span class="cht"><b>${esc(c.title)}</b><small>${esc(c.code)}</small></span><span id="chs-${c.id}"></span></button>`).join("")}</div>`).join("")}
-    <p class="muted" style="font-size:12px;margin:14px 0 0">Chapters follow the Victorian Curriculum F–10 Version 2.0, Mathematics Level 7. Content descriptions © VCAA. Lessons and questions are written for Cltch.</p></main>`);
+    <p class="muted" style="font-size:12px;margin:14px 0 0">Chapters follow the ${esc(TB.curriculum)}. Content descriptions © VCAA. Lessons and questions are written for Cltch.</p></main>`);
   bindBar(); $("#tbBack").onclick = renderHome;
-  document.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => renderChapter(TB.chapters.find(c => c.id === b.dataset.ch)));
+  document.querySelectorAll("[data-book]").forEach(b => b.onclick = () => renderTextbook(b.dataset.book));
+  document.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => renderChapter(TB.chapters.find(c => c.id === b.dataset.ch), TB));
   const r = await sb.from("answers").select("category,correct").like("category", "TB:%").limit(1000);
   if (r.error || !r.data) return;
   const st = {}; r.data.forEach(a => { const id = a.category.slice(3); st[id] = st[id] || { n: 0, ok: 0 }; st[id].n++; if (a.correct) st[id].ok++; });
   Object.keys(st).forEach(id => { const el = $("#chs-" + id); if (!el) return; const p = Math.round(st[id].ok / st[id].n * 100), lv = level(p, st[id].n);
     el.innerHTML = `<span class="chip ${lv.cls}">${st[id].n >= 5 ? lv.label.split(" ")[0] + " " : ""}${p}%</span>`; });
 }
-function renderChapter(ch) {
-  const TB = window.TB_MATHS, i = TB.chapters.indexOf(ch), prev = TB.chapters[i - 1], next = TB.chapters[i + 1], vid = TB_VIDEO[ch.id] && topicById(TB_VIDEO[ch.id]);
+function renderChapter(ch, TB) {
+  TB = TB || window.TB_MATHS;
+  const i = TB.chapters.indexOf(ch), prev = TB.chapters[i - 1], next = TB.chapters[i + 1], vid = TB.key === "maths" && TB_VIDEO[ch.id] && topicById(TB_VIDEO[ch.id]);
   view(`${bar()}<main class="wrap narrow">
-    <div class="pagehd"><div><div class="eyebrow">📚 Year 7 Maths · ${esc(ch.unit)} · Chapter ${ch.num}</div><h1>${ch.icon} ${esc(ch.title)}</h1></div><button class="btn ghost sm" id="cBack">Textbook</button></div>
+    <div class="pagehd"><div><div class="eyebrow">📚 ${esc(TB.title)} · ${esc(ch.unit)} · Chapter ${ch.num}</div><h1>${ch.icon} ${esc(ch.title)}</h1></div><button class="btn ghost sm" id="cBack">Textbook</button></div>
     <div class="row"><span class="chip">${esc(ch.code)}</span><span class="muted" style="font-size:13px">Victorian Curriculum 2.0</span></div>
     <div class="card"><div class="eyebrow" style="margin-bottom:6px">In this chapter you'll learn</div><ul class="learn">${ch.learn.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
     <div class="card lesson">${ch.html}</div>
@@ -531,10 +540,10 @@ function renderChapter(ch) {
     <div class="row" style="justify-content:space-between;margin-top:6px">${prev ? `<button class="btn ghost" id="cPrev">← ${esc(prev.title)}</button>` : "<span></span>"}${next ? `<button class="btn" id="cNext">${esc(next.title)} →</button>` : ""}</div>
   </main>`);
   bindBar();
-  $("#cBack").onclick = renderTextbook; $("#cWb").onclick = openWB;
+  $("#cBack").onclick = () => renderTextbook(TB.key); $("#cWb").onclick = openWB;
   if (vid) $("#cVid").onclick = () => topicPage(vid, "video");
-  if (prev) $("#cPrev").onclick = () => renderChapter(prev);
-  if (next) $("#cNext").onclick = () => renderChapter(next);
+  if (prev) $("#cPrev").onclick = () => renderChapter(prev, TB);
+  if (next) $("#cNext").onclick = () => renderChapter(next, TB);
   mountPractice($("#cPrac"), { name: ch.title, gen: ch.gen, n: 8 });
 }
 
