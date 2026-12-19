@@ -230,6 +230,7 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="textbook-maths.js"></script>
+<script src="textbook-maths8.js"></script>
 <script src="textbook-humanities.js"></script>
 <script src="textbook-english.js"></script>
 <script src="textbook-science.js"></script>
@@ -325,6 +326,7 @@ async function loadHome() {
   daily = dq.data && dq.data.length ? { correct: dq.data[0].correct } : false;
   if (p.error) { view(`<main class="wrap"><div class="card"><h2>Couldn't load your profile</h2><p class="muted">${esc(p.error.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div></main>`); return; }
   profile = Object.assign({ bio: "", avatar: AVATARS[0], avatar_bg: AV_BGS[0] }, p.data || { nickname: (user.user_metadata && user.user_metadata.nickname) || "Student", year_level: 7, coins: 0 });
+  YEAR = profile.year_level === 8 ? 8 : 7;
   best = {};
   (s.data || []).forEach(r => {
     if (r.game === "match") { if (best.match == null || r.score < best.match) best.match = r.score; }
@@ -349,8 +351,8 @@ function bindBar() { $("#logo").onclick = () => { stopTimer(); GM = null; render
 function renderHome() {
   const dq = dailyQ();
   view(`${bar()}<main class="wrap">
-    <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><div class="row"><button class="btn ghost" id="tbBtn">📚 Textbook</button><button class="btn ghost" id="prBtn">📈 My progress</button><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div></div>
-    <div class="yearchips"><button class="on">Year 7</button><button disabled>Year 8 · soon</button><button disabled>Year 9 · soon</button></div>
+    <div class="pagehd"><div><div class="eyebrow">Year ${YEAR} mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><div class="row"><button class="btn ghost" id="tbBtn">📚 Textbook</button><button class="btn ghost" id="prBtn">📈 My progress</button><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div></div>
+    <div class="yearchips"><button data-year="7" class="${YEAR === 7 ? "on" : ""}">Year 7</button><button data-year="8" class="${YEAR === 8 ? "on" : ""}">Year 8</button><button disabled>Year 9 · soon</button></div>
 
     <section class="daily"><div><div class="eyebrow">🎯 Daily challenge · ${todayKey()}</div>
       ${daily ? `<h2>${daily.correct ? "You nailed today's challenge ✅" : "Done for today ✅"}</h2><p>A new question drops at midnight.</p>`
@@ -364,21 +366,22 @@ function renderHome() {
       <button class="gcard" data-game="match"><span class="gi">🃏</span><b>Word Match</b><span class="muted">Flip tiles to match each word with its meaning in as few moves as you can.</span><span class="chip good" style="align-self:flex-start">Best: ${best.match != null ? best.match + " moves" : "–"}</span></button>
     </div>
 
-    <div class="sechd"><h2>📖 Quick lessons</h2><span class="muted">2-minute reads, then practise</span></div>
+    <div class="sechd"><h2>📖 Quick lessons</h2><span class="muted">${YEAR === 8 ? "Year 7 refreshers · Year 8 lessons coming soon" : "2-minute reads, then practise"}</span></div>
     <div class="topicgrid">${TOPICS.map(t => `<button class="gcard" data-lesson="${t.id}"><span class="gi">${t.icon}</span><b style="font-size:17px">${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.blurb)}</span></button>`).join("")}</div>
 
-    <div class="sechd"><h2>🎬 Videos</h2><span class="muted">Watch, then answer questions underneath</span></div>
+    <div class="sechd"><h2>🎬 Videos</h2><span class="muted">${YEAR === 8 ? "Year 7 refreshers · Year 8 videos coming soon" : "Watch, then answer questions underneath"}</span></div>
     <div class="topicgrid">${TOPICS.map(t => `<button class="vcard" data-video="${t.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${t.vid}/hqdefault.jpg')"></span><span class="vb"><b>${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.vt)} · ${t.vd}</span></span></button>`).join("")}</div>
 
     <div class="sechd"><h2>📚 Textbook</h2><span class="muted">Victorian Curriculum 2.0</span></div>
-    <section class="tbbanner"><div><div class="eyebrow">Year 7 · Maths, English, Science + Humanities · ${BOOKS().reduce((n, b) => n + b.chapters.length, 0)} chapters</div><h2>Your whole year, in one place</h2>
+    <section class="tbbanner"><div><div class="eyebrow">Year ${YEAR} · ${YEAR === 8 ? "Maths, Science + Humanities" : "Maths, English, Science + Humanities"} · ${BOOKS(YEAR).reduce((n, b) => n + b.chapters.length, 0)} chapters</div><h2>Your whole year, in one place</h2>
       <p class="muted" style="margin:4px 0 0">Lessons, diagrams and practice questions for every core Year 7 subject: Maths, English, Science, History, Geography, Civics and Economics.</p></div>
       <button class="btn grad" id="tbOpen">Open the textbook</button></section>
   </main>`);
   bindBar();
   $("#lbBtn").onclick = () => renderLB();
   $("#prBtn").onclick = renderProgress;
-  $("#tbBtn").onclick = () => renderTextbook(); $("#tbOpen").onclick = () => renderTextbook();
+  document.querySelectorAll("[data-year]").forEach(b => b.onclick = () => setYear(+b.dataset.year));
+  $("#tbBtn").onclick = () => renderTextbook(null, YEAR); $("#tbOpen").onclick = () => renderTextbook(null, YEAR);
   const dp = $("#dPlay"); if (dp) dp.onclick = renderDaily;
   document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => ({ penalty: startPen, blitz: startBlitz, match: startMatch })[b.dataset.game]());
   document.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.lesson), "lesson"));
@@ -504,25 +507,29 @@ function topicPage(t, mode) {
 /* ---------- Textbook ---------- */
 const TB_VIDEO = { n1: "sq", n5: "frac", n6: "ooo", n7: "pct", n8: "neg", a3: "alg" };
 if (window.TB_MATHS) Object.assign(window.TB_MATHS, { key: "maths", short: "Maths", icon: "🧮" });
-const BOOKS = () => [window.TB_MATHS, window.TB_ENG, window.TB_SCI, window.TB_HUM].filter(Boolean);
+const BOOKS = y => ((y || 7) === 8 ? [window.TB_MATHS8, window.TB_SCI, window.TB_HUM] : [window.TB_MATHS, window.TB_ENG, window.TB_SCI, window.TB_HUM]).filter(Boolean);
+let TB_YEAR = null;
 const BOOK_INTRO = {
   maths: n => `${n} chapters covering every Level 7 maths content description. Each one has a lesson and 8 practice questions.`,
   eng: n => `${n} chapters across Language, Literature and Literacy, covering the Level 7 English curriculum. Each one has a lesson and 8 practice questions.`,
   sci: n => `${n} chapters across Biological, Chemical, Earth and space, and Physical sciences, plus working scientifically. Victoria teaches Science as Levels 7 and 8 together, so the usual Year 7 topics come first in each unit.`,
+  maths8: n => `${n} chapters covering every Level 8 maths content description, including Pythagoras, index laws, linear graphs and probability. Each one has a lesson and 8 practice questions.`,
   hum: n => `${n} chapters across History, Geography, Civics and Citizenship, and Economics and Business. Victoria teaches Humanities as Levels 7 and 8 together, so this book focuses on the Year 7 topics.`
 };
-async function renderTextbook(key) {
-  const books = BOOKS(); const TB = books.find(b => b.key === key) || books[0];
+async function renderTextbook(key, year) {
+  TB_YEAR = year || TB_YEAR || YEAR; const books = BOOKS(TB_YEAR); const TB = books.find(b => b.key === key) || books[0];
   if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">Make sure the textbook files are in the same folder as index.html.</p></div></main>`); bindBar(); return; }
   view(`${bar()}<main class="wrap narrow">
-    <div class="pagehd"><div><div class="eyebrow">📚 Cltch Textbook · Victorian Curriculum 2.0</div><h1>${esc(TB.title)}</h1></div><button class="btn ghost sm" id="tbBack">All games</button></div>
-    <div class="yearchips">${books.map(b => `<button data-book="${b.key}" class="${b.key === TB.key ? "on" : ""}">${b.icon} ${esc(b.short)}</button>`).join("")}</div>
-    <p class="muted" style="margin:0">${(BOOK_INTRO[TB.key] || (n => n + " chapters."))(TB.chapters.length)}</p>
+    <div class="pagehd"><div><div class="eyebrow">📚 Cltch Textbook · Victorian Curriculum 2.0</div><h1>Year ${TB_YEAR} ${esc(TB.short)}</h1></div><button class="btn ghost sm" id="tbBack">All games</button></div>
+    <div class="yearchips">${[7, 8].map(y => `<button data-tbyear="${y}" class="${y === TB_YEAR ? "on" : ""}">Year ${y}</button>`).join("")}</div>
+    <div class="yearchips">${books.map(b => `<button data-book="${b.key}" class="${b.key === TB.key ? "on" : ""}">${b.icon} ${esc(b.short)}</button>`).join("")}${TB_YEAR === 8 ? `<button disabled>📝 English · soon</button>` : ""}</div>
+    <p class="muted" style="margin:0">${(BOOK_INTRO[TB.key] || (n => n + " chapters."))(TB.chapters.length)}${TB_YEAR === 8 && (TB.key === "sci" || TB.key === "hum") ? " This band covers Years 7 and 8, so the same book works for both years." : ""}</p>
     ${TB.units.map(u => `<div class="sechd"><h2>${esc(u.name)}</h2><span class="muted">${u.chapters.length} chapter${u.chapters.length > 1 ? "s" : ""}</span></div>
       <div class="card" style="padding:0;overflow:hidden;margin-top:12px">${u.chapters.map(c => `<button class="chrow" data-ch="${c.id}"><span class="chnum">${c.num}</span><span class="chi">${c.icon}</span><span class="cht"><b>${esc(c.title)}</b><small>${esc(c.code)}</small></span><span id="chs-${c.id}"></span></button>`).join("")}</div>`).join("")}
     <p class="muted" style="font-size:12px;margin:14px 0 0">Chapters follow the ${esc(TB.curriculum)}. Content descriptions © VCAA. Lessons and questions are written for Cltch.</p></main>`);
   bindBar(); $("#tbBack").onclick = renderHome;
   document.querySelectorAll("[data-book]").forEach(b => b.onclick = () => renderTextbook(b.dataset.book));
+  document.querySelectorAll("[data-tbyear]").forEach(b => b.onclick = () => { const y = +b.dataset.tbyear; const same = BOOKS(y).find(x => x.key === TB.key) ? TB.key : (TB.key === "maths" ? "maths8" : TB.key === "maths8" ? "maths" : null); renderTextbook(same, y); });
   document.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => renderChapter(TB.chapters.find(c => c.id === b.dataset.ch), TB));
   const r = await sb.from("answers").select("category,correct").like("category", "TB:%").limit(1000);
   if (r.error || !r.data) return;
@@ -534,7 +541,7 @@ function renderChapter(ch, TB) {
   TB = TB || window.TB_MATHS;
   const i = TB.chapters.indexOf(ch), prev = TB.chapters[i - 1], next = TB.chapters[i + 1], vid = TB.key === "maths" && TB_VIDEO[ch.id] && topicById(TB_VIDEO[ch.id]);
   view(`${bar()}<main class="wrap narrow">
-    <div class="pagehd"><div><div class="eyebrow">📚 ${esc(TB.title)} · ${esc(ch.unit)} · Chapter ${ch.num}</div><h1>${ch.icon} ${esc(ch.title)}</h1></div><button class="btn ghost sm" id="cBack">Textbook</button></div>
+    <div class="pagehd"><div><div class="eyebrow">📚 Year ${TB.year || TB_YEAR || YEAR} ${esc(TB.short)} · ${esc(ch.unit)} · Chapter ${ch.num}</div><h1>${ch.icon} ${esc(ch.title)}</h1></div><button class="btn ghost sm" id="cBack">Textbook</button></div>
     <div class="row"><span class="chip">${esc(ch.code)}</span><span class="muted" style="font-size:13px">Victorian Curriculum 2.0</span></div>
     <div class="card"><div class="eyebrow" style="margin-bottom:6px">In this chapter you'll learn</div><ul class="learn">${ch.learn.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
     <div class="card lesson">${ch.html}</div>
@@ -621,7 +628,7 @@ function seeded(str) {
   let a = h >>> 0;
   return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-function dailyQ() { const old = Math.random; Math.random = seeded("cltch-" + todayKey()); try { return gen7(); } finally { Math.random = old; } }
+function dailyQ() { const old = Math.random; Math.random = seeded("cltch-" + YEAR + "-" + todayKey()); try { return genQ(); } finally { Math.random = old; } }
 function renderDaily() {
   if (daily) { renderHome(); return; }
   const q = dailyQ(); let busy = false;
@@ -732,6 +739,16 @@ function renderProfile() {
   };
 }
 
+/* ---------- Year level ---------- */
+let YEAR = 7;
+const genQ = () => (YEAR === 8 && window.CLTCH_GEN8) ? window.CLTCH_GEN8() : gen7();
+async function setYear(y) {
+  if (y === YEAR) return;
+  YEAR = y; profile.year_level = y; renderHome();
+  const { error } = await sb.from("profiles").update({ year_level: y }).eq("id", user.id);
+  if (error) console.error(error); else toast(`Switched to Year ${y} ✓`);
+}
+
 /* ---------- Year 7 maths generator ---------- */
 const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -757,11 +774,11 @@ function gen7(types) {
 function optsHTML(q, attr) { return `<div class="opts">${q.o.map((o, i) => `<button class="opt" ${attr}="${i}"><span class="k">${"ABCD"[i]}</span>${esc(o)}</button>`).join("")}</div>`; }
 
 /* ---------- Penalty Shootout ---------- */
-function startPen() { GM = { res: [], ans: [], q: gen7(), busy: false }; drawPen(); }
+function startPen() { GM = { res: [], ans: [], q: genQ(), busy: false }; drawPen(); }
 function drawPen() {
   const g = GM, q = g.q;
   view(`${bar()}<main class="wrap narrow">
-    <div class="pagehd"><div><div class="eyebrow">Penalty Shootout · Year 7 maths</div><h1>Shot ${g.res.length + 1} of 5</h1></div>
+    <div class="pagehd"><div><div class="eyebrow">Penalty Shootout · Year ${YEAR} maths</div><h1>Shot ${g.res.length + 1} of 5</h1></div>
       <div class="row"><div class="shots">${[0,1,2,3,4].map(i => `<i class="${g.res[i] === true ? "g" : g.res[i] === false ? "m" : ""}"></i>`).join("")}</div><button class="btn ghost sm" id="gQuit">Quit</button></div></div>
     <div class="pitch" aria-hidden="true"><div class="goalframe"><div class="keeper" id="kp"></div></div><div class="spot"></div><div class="ball" id="bl"></div><div class="bigmsg" id="bm"></div></div>
     <div class="qcard"><div class="qtext">${esc(q.q)}</div>${optsHTML(q, "data-p")}<div id="pw"></div></div></main>`);
@@ -776,7 +793,7 @@ function drawPen() {
     setTimeout(() => { const bm = $("#bm"); if (bm) bm.textContent = ok ? "GOAL! ⚽" : "SAVED! 🧤"; }, RM ? 0 : 450);
     g.res.push(ok); g.ans.push({ c: q.c, ok });
     $("#pw").innerHTML = `<div class="why"><b>${ok ? "✓ Correct." : "✗ Not quite."}</b> ${esc(q.w)}</div><div class="row end" style="margin-top:10px"><button class="btn" id="pNext">${g.res.length < 5 ? "Next shot" : "See result"}</button></div>`;
-    $("#pNext").onclick = () => { if (g.res.length < 5) { g.q = gen7(); g.busy = false; drawPen(); } else endPen(); };
+    $("#pNext").onclick = () => { if (g.res.length < 5) { g.q = genQ(); g.busy = false; drawPen(); } else endPen(); };
   });
 }
 function endPen() {
@@ -787,7 +804,7 @@ function endPen() {
 
 /* ---------- 60-Second Blitz ---------- */
 function startBlitz() {
-  GM = { left: 60, score: 0, combo: 0, right: 0, total: 0, ans: [], q: gen7(), fb: "" };
+  GM = { left: 60, score: 0, combo: 0, right: 0, total: 0, ans: [], q: genQ(), fb: "" };
   drawBlitz();
   gTimer = setInterval(() => {
     if (!GM || GM.left == null) { stopTimer(); return; }
@@ -801,7 +818,7 @@ function drawBlitz() {
   const g = GM, q = g.q, mult = Math.min(5, 1 + Math.floor(g.combo / 3));
   const keep = gTimer; gTimer = null; // keep the clock running across redraws
   view(`${bar()}<main class="wrap narrow">
-    <div class="pagehd"><div><div class="eyebrow">60-Second Blitz · Year 7 maths</div><h1>${g.score} pts</h1></div><div class="row"><span class="coinbig" id="bt">${g.left}s</span><button class="btn ghost sm" id="gQuit">Quit</button></div></div>
+    <div class="pagehd"><div><div class="eyebrow">60-Second Blitz · Year ${YEAR} maths</div><h1>${g.score} pts</h1></div><div class="row"><span class="coinbig" id="bt">${g.left}s</span><button class="btn ghost sm" id="gQuit">Quit</button></div></div>
     <div class="blitzbar"><i id="bb" style="width:${g.left / 60 * 100}%"></i></div>
     <div class="row"><span class="chip ${mult > 1 ? "good" : "warn"}">🔥 Combo ×${mult}</span><span class="muted" style="font-size:13px">${esc(g.fb)}</span></div>
     <div class="qcard"><div class="qtext">${esc(q.q)}</div>${optsHTML(q, "data-b")}</div></main>`);
@@ -812,7 +829,7 @@ function drawBlitz() {
     g.total++; const ok = +x.dataset.b === q.a; g.ans.push({ c: q.c, ok });
     if (ok) { g.right++; g.score += 10 * mult; g.combo++; g.fb = `✓ +${10 * mult}`; }
     else { g.combo = 0; g.fb = `✗ It was ${q.o[q.a]}. ${q.w}`; }
-    g.q = gen7(); drawBlitz();
+    g.q = genQ(); drawBlitz();
   });
 }
 function endBlitz() {
