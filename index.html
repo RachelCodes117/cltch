@@ -232,6 +232,7 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 <script src="year7/textbook-maths.js"></script>
 <script src="year8/textbook-maths8.js"></script>
 <script src="year8/textbook-english8.js"></script>
+<script src="year8/textbook-humanities8.js"></script>
 <script src="year7/textbook-humanities.js"></script>
 <script src="year7/textbook-english.js"></script>
 <script src="year7/textbook-science.js"></script>
@@ -335,14 +336,19 @@ async function loadHome() {
   });
   renderHome();
 }
+/* Coins are added by the database (see coins.sql), so the app just reads the new total */
+async function refreshCoins() {
+  const { data } = await sb.from("profiles").select("coins").eq("id", user.id).maybeSingle();
+  if (data) profile.coins = data.coins;
+  const c = $("#coins"); if (c) c.textContent = "🪙 " + profile.coins;
+}
 async function saveGame(game, score, ans, coins) {
   const jobs = [sb.from("game_scores").insert({ game, score })];
   if (ans.length) jobs.push(sb.from("answers").insert(ans.map(a => ({ category: a.c, correct: a.ok, source: "game" }))));
-  if (coins) jobs.push(sb.from("profiles").update({ coins: profile.coins + coins }).eq("id", user.id));
   const res = await Promise.all(jobs);
   const bad = res.find(r => r.error);
   if (bad) { console.error(bad.error); toast("Couldn't save that game. Check your internet."); return false; }
-  profile.coins += coins;
+  await refreshCoins();
   return true;
 }
 
@@ -367,8 +373,8 @@ function renderHome() {
       <button class="gcard" data-game="match"><span class="gi">🃏</span><b>Word Match</b><span class="muted">Flip tiles to match each word with its meaning in as few moves as you can.</span><span class="chip good" style="align-self:flex-start">Best: ${best.match != null ? best.match + " moves" : "–"}</span></button>
     </div>
 
-    <div class="sechd"><h2>📖 Quick lessons</h2><span class="muted">${YEAR === 8 ? "Year 7 refreshers · Year 8 lessons coming soon" : "2-minute reads, then practise"}</span></div>
-    <div class="topicgrid">${TOPICS.map(t => `<button class="gcard" data-lesson="${t.id}"><span class="gi">${t.icon}</span><b style="font-size:17px">${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.blurb)}</span></button>`).join("")}</div>
+    <div class="sechd"><h2>📖 Quick lessons</h2><span class="muted">Year ${YEAR} maths · 2-minute reads, then practise</span></div>
+    <div class="topicgrid">${curTopics().map(t => `<button class="gcard" data-lesson="${t.id}"><span class="gi">${t.icon}</span><b style="font-size:17px">${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.blurb)}</span></button>`).join("")}</div>
 
     <div class="sechd"><h2>🎬 Videos</h2><span class="muted" id="vidNote">${vidNote()}</span></div>
     <div class="yearchips" id="vidSubj">${VID_SUBJECTS.map(([k, l]) => `<button data-vsubj="${k}" class="${k === VID_SUBJ ? "on" : ""}">${l}</button>`).join("")}</div>
@@ -468,7 +474,63 @@ const TOPICS = [
       <div class="ex"><b>Perfect squares to know:</b><br>1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225</div>
       <div class="tip">💡 Learn the squares up to 15². They show up everywhere, including selective entry tests.</div>` }
 ];
-const topicById = id => TOPICS.find(t => t.id === id);
+
+/* ---------- Year 8 quick lessons (practice comes from the Year 8 maths textbook) ---------- */
+const m8gen = id => () => { const ch = window.TB_MATHS8 && window.TB_MATHS8.chapters.find(c => c.id === id); return ch ? ch.gen() : gen7(); };
+const TOPICS8 = [
+  { id: "pyth8", year: 8, name: "Pythagoras' theorem", icon: "📐", blurb: "Find a missing side of a right-angled triangle", gen: m8gen("m8m6"),
+    vid: "elr2w5jrFbQ", vt: "Math Shorts: Applying the Pythagorean Theorem", by: "Math Shorts",
+    lesson: `<p>In a <b>right-angled triangle</b>, the longest side is the <b>hypotenuse</b> (c). It's always opposite the right angle.</p>
+      <div class="ex">a² + b² = c²</div>
+      <p><b>Finding the hypotenuse:</b> square the two short sides, add, then square root.</p>
+      <div class="ex">a = 6, b = 8 → 36 + 64 = 100 → c = √100 = 10</div>
+      <p><b>Finding a shorter side:</b> square the hypotenuse, subtract the other side squared, then square root.</p>
+      <div class="ex">c = 13, a = 5 → 169 − 25 = 144 → b = √144 = 12</div>
+      <div class="tip">💡 Long side? Add. Short side? Subtract. Common whole-number sets: 3-4-5, 5-12-13, 8-15-17.</div>` },
+  { id: "index8", year: 8, name: "Index laws", icon: "🔢", blurb: "Multiply, divide and raise powers fast", gen: m8gen("m8n2"),
+    vid: "LkhPRz7Hocg", vt: "Math Antics: Laws of Exponents", by: "Math Antics",
+    lesson: `<p>In <b>a⁵</b>, a is the <b>base</b> and 5 is the <b>index</b> (power). It means a × a × a × a × a.</p>
+      <table class="tbtable"><tr><th>Law</th><th>Rule</th><th>Example</th></tr>
+      <tr><td>Multiply</td><td>Add the indices</td><td>a³ × a⁴ = a⁷</td></tr>
+      <tr><td>Divide</td><td>Subtract the indices</td><td>a⁶ ÷ a² = a⁴</td></tr>
+      <tr><td>Power of a power</td><td>Multiply the indices</td><td>(a²)³ = a⁶</td></tr>
+      <tr><td>Zero index</td><td>Anything (not 0) to the power 0 is 1</td><td>7⁰ = 1</td></tr></table>
+      <div class="tip">💡 The laws only work when the bases are the same. 2³ × 3² can't be combined into one power.</div>` },
+  { id: "expand8", year: 8, name: "Expanding & factorising", icon: "🧩", blurb: "Open up brackets and take out common factors", gen: m8gen("m8a1"),
+    vid: "nUxCCVox-Zo", vt: "Corbettmaths: Expanding Two Brackets", by: "Corbettmaths",
+    lesson: `<p><b>Expanding</b> means multiplying everything inside the brackets by the term outside (the <b>distributive law</b>).</p>
+      <div class="ex">3(x + 4) = 3x + 12 &nbsp;&nbsp; −2(a − 5) = −2a + 10</div>
+      <p>Two brackets? Multiply each term by each term.</p>
+      <div class="ex">(x + 2)(x + 3) = x² + 3x + 2x + 6 = x² + 5x + 6</div>
+      <p><b>Factorising</b> is the reverse: take out the <b>highest common factor</b>.</p>
+      <div class="ex">6x + 9 = 3(2x + 3) &nbsp;&nbsp; 4a² − 8a = 4a(a − 2)</div>
+      <div class="tip">💡 Check a factorised answer by expanding it again. You should get back to the start.</div>` },
+  { id: "grad8", year: 8, name: "Gradient & linear graphs", icon: "📈", blurb: "Read and draw straight-line graphs", gen: m8gen("m8a4"),
+    vid: "ggglhtB3qNk", vt: "Khan Academy: Intro to slope", by: "Khan Academy",
+    lesson: `<p>A <b>linear</b> graph is a straight line. Its equation can be written as <b>y = mx + c</b>.</p>
+      <ul><li><b>m</b> is the <b>gradient</b> (steepness): rise ÷ run</li><li><b>c</b> is the <b>y-intercept</b>: where the line crosses the y-axis</li></ul>
+      <div class="ex">y = 2x + 3 → gradient 2, crosses the y-axis at 3</div>
+      <p>From two points: gradient = (change in y) ÷ (change in x).</p>
+      <div class="ex">(1, 2) and (3, 8): (8 − 2) ÷ (3 − 1) = 6 ÷ 2 = 3</div>
+      <div class="tip">💡 Positive gradient goes uphill (left to right), negative goes downhill, zero is flat.</div>` },
+  { id: "circ8", year: 8, name: "Circles: area & circumference", icon: "⭕", blurb: "Use π to measure round shapes", gen: m8gen("m8m2"),
+    lesson: `<p>The <b>radius</b> (r) goes from the centre to the edge. The <b>diameter</b> (d) goes all the way across: d = 2r.</p>
+      <table class="tbtable"><tr><th>Measure</th><th>Formula</th></tr><tr><td>Circumference (distance around)</td><td>C = πd or C = 2πr</td></tr><tr><td>Area (space inside)</td><td>A = πr²</td></tr></table>
+      <div class="ex">r = 5 cm, π ≈ 3.14: A = 3.14 × 5² = 3.14 × 25 = 78.5 cm²</div>
+      <div class="ex">d = 10 cm: C = 3.14 × 10 = 31.4 cm</div>
+      <div class="tip">💡 Given the diameter but need area? Halve it first to get the radius.</div>` },
+  { id: "prob8", year: 8, name: "Probability", icon: "🎲", blurb: "Two-step chance, tables and Venn diagrams", gen: m8gen("m8p1"),
+    vid: "KzfWUEJjG18", vt: "Math Antics: Basic Probability", by: "Math Antics",
+    lesson: `<p><b>Probability</b> = number of ways it can happen ÷ total number of possible outcomes. It's always between 0 (impossible) and 1 (certain).</p>
+      <div class="ex">Rolling an even number on a dice: 3 ÷ 6 = ½</div>
+      <p><b>Complement:</b> P(not A) = 1 − P(A).</p>
+      <p><b>Two-step events:</b> list every outcome in a table or tree. Two coins give 4 outcomes: HH, HT, TH, TT.</p>
+      <div class="ex">P(two heads) = 1 ÷ 4 = ¼</div>
+      <p><b>Venn diagrams</b> show overlap: "A and B" is the middle; "A or B" is everything in either circle.</p>
+      <div class="tip">💡 Write probabilities as fractions, decimals or percentages. ¼ = 0.25 = 25%.</div>` }
+];
+const curTopics = () => YEAR === 8 ? TOPICS8 : TOPICS;
+const topicById = id => TOPICS.find(t => t.id === id) || TOPICS8.find(t => t.id === id);
 
 function mountPractice(el, topic) {
   const N = topic.n || 5; let q, n = 0, right = 0, ans = [];
@@ -497,17 +559,17 @@ function mountPractice(el, topic) {
 function topicPage(t, mode) {
   const isVid = mode === "video";
   view(`${bar()}<main class="wrap narrow">
-    <div class="pagehd"><div><div class="eyebrow">${isVid ? "🎬 Video" : "📖 Quick lesson"} · Year 7 maths</div><h1>${t.icon} ${esc(isVid ? t.vt : t.name)}</h1></div><button class="btn ghost sm" id="tBack">All games</button></div>
+    <div class="pagehd"><div><div class="eyebrow">${isVid ? "🎬 Video" : "📖 Quick lesson"} · Year ${t.year || 7} maths</div><h1>${t.icon} ${esc(isVid ? t.vt : t.name)}</h1></div><button class="btn ghost sm" id="tBack">All games</button></div>
     ${isVid ? `<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/${t.vid}?rel=0" title="${esc(t.vt)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
-      <p class="muted" style="margin:0;font-size:13px">Video by Math Antics. Not loading? <a href="https://www.youtube.com/watch?v=${t.vid}" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>`
+      <p class="muted" style="margin:0;font-size:13px">Video by ${esc(t.by || "Math Antics")}. Not loading? <a href="https://www.youtube.com/watch?v=${t.vid}" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>`
       : `<div class="card lesson">${t.lesson}</div>`}
-    <div class="row"><button class="btn ghost" id="tWb">✏️ Open whiteboard</button><button class="btn ghost" id="tOther">${isVid ? "📖 Read the quick lesson" : "🎬 Watch the video"}</button></div>
+    <div class="row"><button class="btn ghost" id="tWb">✏️ Open whiteboard</button>${t.vid ? `<button class="btn ghost" id="tOther">${isVid ? "📖 Read the quick lesson" : "🎬 Watch the video"}</button>` : ""}</div>
     <div class="sechd"><h2>🎯 Your turn</h2><span class="muted">5 questions on ${esc(t.name.toLowerCase())}</span></div>
     <div id="tPrac"></div></main>`);
   bindBar();
   $("#tBack").onclick = renderHome;
   $("#tWb").onclick = openWB;
-  $("#tOther").onclick = () => topicPage(t, isVid ? "lesson" : "video");
+  if (t.vid) $("#tOther").onclick = () => topicPage(t, isVid ? "lesson" : "video");
   mountPractice($("#tPrac"), t);
 }
 
@@ -546,7 +608,12 @@ const CH_VIDEOS = {
   hg1: { v: "z5G4NCwWUxY", t: "The great aqua adventure (the water cycle)", by: "Crash Course Kids" },
   hc1: { v: "4_aO31STqeE", t: "What is Parliament?", by: "Parliamentary Education Office" },
   hc2: { v: "dAs2xbjdVd4", t: "Making a law", by: "Parliamentary Education Office" },
-  he1: { v: "fSo777le8qo", t: "Scarcity and opportunity cost", by: "St. Louis Fed" }
+  he1: { v: "fSo777le8qo", t: "Scarcity and opportunity cost", by: "St. Louis Fed" },
+  h8h3: { v: "ySClB6-OH-Q", t: "The past, present and future of the bubonic plague", by: "TED-Ed" },
+  h8h6: { v: "wy0mU-SbOrw", t: "A day in the life of a teenage samurai", by: "TED-Ed" },
+  h8h7: { v: "Eq-Wk3YqeH4", t: "History vs. Genghis Khan", by: "TED-Ed" },
+  h8g3: { v: "LQwZwKS9RPs", t: "Volcanic eruption explained", by: "TED-Ed" },
+  h8c1: { v: "dAs2xbjdVd4", t: "Making a law", by: "Parliamentary Education Office" }
 };
 const vidEmbed = (id, title) => `<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0" title="${esc(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
 const vidCredit = vd => `<p class="muted" style="margin:0;font-size:13px">Video by ${esc(vd.by)}. Not loading? <a href="https://www.youtube.com/watch?v=${vd.v}" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>`;
@@ -555,14 +622,14 @@ let VID_SUBJ = "maths";
 const bandBook = TB => TB.key === "sci" || TB.key === "hum";
 function subjBook(subj, y) { return BOOKS(y).find(b => b.key.replace(/8$/, "") === subj); }
 function vidGridHTML() {
-  if (VID_SUBJ === "maths") return TOPICS.map(t => `<button class="vcard" data-video="${t.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${t.vid}/hqdefault.jpg')"></span><span class="vb"><b>${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.vt)} · ${t.vd}</span></span></button>`).join("");
+  if (VID_SUBJ === "maths") return curTopics().filter(t => t.vid).map(t => `<button class="vcard" data-video="${t.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${t.vid}/hqdefault.jpg')"></span><span class="vb"><b>${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.vt)}${t.vd ? " · " + t.vd : ""}</span></span></button>`).join("");
   const TB = subjBook(VID_SUBJ, YEAR); if (!TB) return `<p class="muted">This textbook hasn't loaded yet.</p>`;
   return TB.chapters.filter(c => CH_VIDEOS[c.id]).map(c => { const vd = CH_VIDEOS[c.id]; return `<button class="vcard" data-chvid="${c.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${vd.v}/hqdefault.jpg')"></span><span class="vb"><b>${c.icon} ${esc(c.title)}</b><span class="muted" style="font-size:13px">${esc(vd.t)} · ${esc(vd.by)}</span></span></button>`; }).join("");
 }
 function vidNote() {
-  if (VID_SUBJ === "maths") return YEAR === 8 ? "Year 7 refreshers · Year 8 maths videos coming soon" : "Watch, then answer questions underneath";
-  if (VID_SUBJ === "eng") return `Year ${YEAR} · watch, then answer questions underneath`;
-  return "Years 7–8 · watch, then answer questions underneath";
+  if (VID_SUBJ === "maths") return `Year ${YEAR} · watch, then answer questions underneath`;
+  if (VID_SUBJ === "sci") return "Years 7–8 · watch, then answer questions underneath";
+  return `Year ${YEAR} · watch, then answer questions underneath`;
 }
 function bindVidGrid() {
   document.querySelectorAll("[data-video]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.video), "video"));
@@ -585,24 +652,25 @@ function videoPage(ch, TB) {
 /* ---------- Textbook ---------- */
 const TB_VIDEO = { n1: "sq", n5: "frac", n6: "ooo", n7: "pct", n8: "neg", a3: "alg" };
 if (window.TB_MATHS) Object.assign(window.TB_MATHS, { key: "maths", short: "Maths", icon: "🧮" });
-const BOOKS = y => ((y || 7) === 8 ? [window.TB_MATHS8, window.TB_ENG8, window.TB_SCI, window.TB_HUM] : [window.TB_MATHS, window.TB_ENG, window.TB_SCI, window.TB_HUM]).filter(Boolean);
+const BOOKS = y => ((y || 7) === 8 ? [window.TB_MATHS8, window.TB_ENG8, window.TB_SCI, window.TB_HUM8 || window.TB_HUM] : [window.TB_MATHS, window.TB_ENG, window.TB_SCI, window.TB_HUM]).filter(Boolean);
 let TB_YEAR = null;
 const BOOK_INTRO = {
   maths: n => `${n} chapters covering every Level 7 maths content description. Each one has a lesson and 8 practice questions.`,
   eng: n => `${n} chapters across Language, Literature and Literacy, covering the Level 7 English curriculum. Each one has a lesson and 8 practice questions.`,
   sci: n => `${n} chapters across Biological, Chemical, Earth and space, and Physical sciences, plus working scientifically. Victoria teaches Science as Levels 7 and 8 together, so the usual Year 7 topics come first in each unit.`,
   eng8: n => `${n} chapters covering every Level 8 English content description: embedded clauses, nominalisation, intertextuality, tone and voice, bias, opinion pieces and more. Each one has a lesson and 8 practice questions.`,
+  hum8: n => `${n} chapters on the Year 8 topics: the medieval world (feudalism, the Black Death, Vikings, Ottomans, shoguns, Mongols, the Renaissance), landforms, hazards, urbanisation, migration, laws, democracy, markets and work.`,
   maths8: n => `${n} chapters covering every Level 8 maths content description, including Pythagoras, index laws, linear graphs and probability. Each one has a lesson and 8 practice questions.`,
   hum: n => `${n} chapters across History, Geography, Civics and Citizenship, and Economics and Business. Victoria teaches Humanities as Levels 7 and 8 together, so this book focuses on the Year 7 topics.`
 };
 async function renderTextbook(key, year) {
   TB_YEAR = year || TB_YEAR || YEAR; const books = BOOKS(TB_YEAR); const TB = books.find(b => b.key === key) || books[0];
-  if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">These files didn't load. Check they're in the right folder, then commit + push:</p><ul>${[["TB_MATHS","year7/textbook-maths.js"],["TB_MATHS8","year8/textbook-maths8.js"],["TB_ENG","year7/textbook-english.js"],["TB_ENG8","year8/textbook-english8.js"],["TB_SCI","year7/textbook-science.js"],["TB_HUM","year7/textbook-humanities.js"]].map(([g, f]) => `<li>${window[g] ? "✅" : "❌"} ${f}</li>`).join("")}</ul></div></main>`); bindBar(); return; }
+  if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">These files didn't load. Check they're in the right folder, then commit + push:</p><ul>${[["TB_MATHS","year7/textbook-maths.js"],["TB_MATHS8","year8/textbook-maths8.js"],["TB_ENG","year7/textbook-english.js"],["TB_ENG8","year8/textbook-english8.js"],["TB_SCI","year7/textbook-science.js"],["TB_HUM","year7/textbook-humanities.js"],["TB_HUM8","year8/textbook-humanities8.js"]].map(([g, f]) => `<li>${window[g] ? "✅" : "❌"} ${f}</li>`).join("")}</ul></div></main>`); bindBar(); return; }
   view(`${bar()}<main class="wrap narrow">
     <div class="pagehd"><div><div class="eyebrow">📚 Cltch Textbook · Victorian Curriculum 2.0</div><h1>Year ${TB_YEAR} ${esc(TB.short)}</h1></div><button class="btn ghost sm" id="tbBack">All games</button></div>
     <div class="yearchips">${[7, 8].map(y => `<button data-tbyear="${y}" class="${y === TB_YEAR ? "on" : ""}">Year ${y}</button>`).join("")}</div>
     <div class="yearchips">${books.map(b => `<button data-book="${b.key}" class="${b.key === TB.key ? "on" : ""}">${b.icon} ${esc(b.short)}</button>`).join("")}</div>
-    <p class="muted" style="margin:0">${(BOOK_INTRO[TB.key] || (n => n + " chapters."))(TB.chapters.length)}${TB_YEAR === 8 && (TB.key === "sci" || TB.key === "hum") ? " This band covers Years 7 and 8, so the same book works for both years." : ""}</p>
+    <p class="muted" style="margin:0">${(BOOK_INTRO[TB.key] || (n => n + " chapters."))(TB.chapters.length)}${TB_YEAR === 8 && TB.key === "sci" ? " This band covers Years 7 and 8, so the same book works for both years." : ""}</p>
     ${TB.units.map(u => `<div class="sechd"><h2>${esc(u.name)}</h2><span class="muted">${u.chapters.length} chapter${u.chapters.length > 1 ? "s" : ""}</span></div>
       <div class="card" style="padding:0;overflow:hidden;margin-top:12px">${u.chapters.map(c => `<button class="chrow" data-ch="${c.id}"><span class="chnum">${c.num}</span><span class="chi">${c.icon}</span><span class="cht"><b>${esc(c.title)}</b><small>${esc(c.code)}</small></span><span id="chs-${c.id}"></span></button>`).join("")}</div>`).join("")}
     <p class="muted" style="font-size:12px;margin:14px 0 0">Chapters follow the ${esc(TB.curriculum)}. Content descriptions © VCAA. Lessons and questions are written for Cltch.</p></main>`);
@@ -723,16 +791,12 @@ function renderDaily() {
     document.querySelectorAll("[data-d]").forEach(x => { x.disabled = true; const i = +x.dataset.d; if (i === q.a) x.classList.add("right"); else if (i === p) x.classList.add("wrong"); });
     $("#dw").innerHTML = `<div class="why"><b>${ok ? "✓ Correct! +10 coins 🪙" : "✗ Not quite. +3 coins for trying 🪙"}</b> ${esc(q.w)}</div><p class="muted" id="dSave" style="margin:8px 0 0;font-size:13px">Saving…</p><div class="row end" style="margin-top:10px"><button class="btn grad" id="dHome">Back to home</button></div>`;
     $("#dHome").onclick = renderHome;
-    const r = await Promise.all([
-      sb.from("answers").insert({ category: q.c, correct: ok, source: "daily" }),
-      sb.from("profiles").update({ coins: profile.coins + coins }).eq("id", user.id)
-    ]);
+    const r = [await sb.from("answers").insert({ category: q.c, correct: ok, source: "daily" })];
     const bad = r.find(x => x.error);
     const s = $("#dSave");
     if (bad) { console.error(bad.error); if (s) s.textContent = "Couldn't save. Check your internet."; busy = false; return; }
-    profile.coins += coins; daily = { correct: ok };
+    daily = { correct: ok }; await refreshCoins();
     if (s) s.textContent = "Saved ✓ Come back tomorrow for a new one.";
-    const c = $("#coins"); if (c) c.textContent = "🪙 " + profile.coins;
   });
 }
 
