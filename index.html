@@ -124,6 +124,22 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.
 .ex code{font-family:ui-monospace,Menlo,monospace;font-weight:700}
 .tip{border-left:4px solid #FACC15;background:#FEF9E1;border-radius:8px;padding:10px 14px}
 
+/* progress */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.stat b{display:block;font-family:var(--display);font-size:32px;font-weight:800;line-height:1.1}
+.stat span{color:var(--muted);font-size:13px;font-weight:600}
+.prow{display:grid;grid-template-columns:minmax(150px,1.2fr) 2fr auto;gap:14px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .pn{display:flex;gap:10px;align-items:center;font-weight:700}
+.meter{height:12px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px}
+.pmeta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:5px}
+.chip.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.focus{border:2px solid #FACC15;background:#FEF9E1;border-radius:var(--r);padding:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.focus h2{font-size:22px;margin-top:2px}
+@media (max-width:600px){.prow{grid-template-columns:1fr auto}.prow .pbar{grid-column:1/-1;grid-row:2}}
+
 /* whiteboard */
 .wbfab{position:fixed;right:18px;bottom:18px;width:58px;height:58px;border-radius:50%;border:0;background:var(--grad);font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:15}
 .wb{position:fixed;inset:0;background:rgba(16,48,28,.55);z-index:30;display:grid;place-items:center;padding:16px}
@@ -304,7 +320,7 @@ function bindBar() { $("#logo").onclick = () => { stopTimer(); GM = null; render
 function renderHome() {
   const dq = dailyQ();
   view(`${bar()}<main class="wrap">
-    <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div>
+    <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><div class="row"><button class="btn ghost" id="prBtn">📈 My progress</button><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div></div>
     <div class="yearchips"><button class="on">Year 7</button><button disabled>Year 8 · soon</button><button disabled>Year 9 · soon</button></div>
 
     <section class="daily"><div><div class="eyebrow">🎯 Daily challenge · ${todayKey()}</div>
@@ -327,6 +343,7 @@ function renderHome() {
   </main>`);
   bindBar();
   $("#lbBtn").onclick = () => renderLB();
+  $("#prBtn").onclick = renderProgress;
   const dp = $("#dPlay"); if (dp) dp.onclick = renderDaily;
   document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => ({ penalty: startPen, blitz: startBlitz, match: startMatch })[b.dataset.game]());
   document.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.lesson), "lesson"));
@@ -447,6 +464,66 @@ function topicPage(t, mode) {
   $("#tWb").onclick = openWB;
   $("#tOther").onclick = () => topicPage(t, isVid ? "lesson" : "video");
   mountPractice($("#tPrac"), t);
+}
+
+/* ---------- My progress ---------- */
+const CAT_TOPIC = { "Integers": "neg", "Order of operations": "ooo", "Fractions": "frac", "Percentages": "pct", "Algebra": "alg", "Squares and roots": "sq" };
+const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function level(pct, n) {
+  if (n < 5) return { cls: "", label: "Not enough yet", color: "var(--muted)" };
+  if (pct >= 80) return { cls: "good", label: "✅ Strong", color: "var(--good)" };
+  if (pct >= 60) return { cls: "warn", label: "💪 Getting there", color: "var(--warn)" };
+  return { cls: "bad", label: "⚠️ Needs work", color: "var(--bad)" };
+}
+async function renderProgress() {
+  view(`${bar()}<main class="wrap narrow"><div class="pagehd"><div><div class="eyebrow">Year 7 maths</div><h1>📈 My progress</h1></div><button class="btn ghost sm" id="pgBack">All games</button></div><div id="pgBody"><p class="muted">Loading…</p></div></main>`);
+  bindBar(); $("#pgBack").onclick = renderHome;
+  const [a, g] = await Promise.all([
+    sb.from("answers").select("category,correct,source,created_at").order("created_at", { ascending: false }).limit(1000),
+    sb.from("game_scores").select("id", { count: "exact", head: true })
+  ]);
+  const el = $("#pgBody"); if (!el) return;
+  if (a.error) { el.innerHTML = `<div class="card"><p style="margin:0">Couldn't load your progress. ${esc(a.error.message)}</p></div>`; return; }
+  const rows = a.data || [];
+  if (!rows.length) {
+    el.innerHTML = `<div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center"><div style="font-size:44px">🌱</div><h2 style="font-size:22px">No answers yet</h2><p class="muted" style="margin:0">Play a game, a lesson or the daily challenge and your progress will show up here.</p><button class="btn grad" id="pgGo">Start playing</button></div>`;
+    $("#pgGo").onclick = renderHome; return;
+  }
+  const total = rows.length, right = rows.filter(r => r.correct).length, acc = Math.round(right / total * 100);
+  // daily streak: consecutive days with a daily answer, ending today (or yesterday if today isn't done yet)
+  const days = new Set(rows.filter(r => r.source === "daily").map(r => dayKey(new Date(r.created_at))));
+  const d = new Date(); if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  let streak = 0; while (days.has(dayKey(d))) { streak++; d.setDate(d.getDate() - 1); }
+  // per topic
+  const per = TOPICS.map(t => ({ t, n: 0, ok: 0 }));
+  rows.forEach(r => { const id = CAT_TOPIC[r.category]; const x = per.find(p => p.t.id === id); if (x) { x.n++; if (r.correct) x.ok++; } });
+  per.forEach(x => { x.pct = x.n ? Math.round(x.ok / x.n * 100) : 0; x.lv = level(x.pct, x.n); });
+  const ready = per.filter(x => x.n >= 5).sort((p, q) => p.pct - q.pct);
+  const weak = ready.length && ready[0].pct < 80 ? ready[0] : null;
+  const untried = per.find(x => x.n === 0);
+  const focus = weak || (untried ? { t: untried.t, fresh: true } : null);
+  el.innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${total}</b><span>Questions answered</span></div>
+      <div class="stat"><b>${acc}%</b><span>Overall accuracy</span></div>
+      <div class="stat"><b>${streak} 🔥</b><span>Daily challenge streak</span></div>
+      <div class="stat"><b>${g.count ?? 0}</b><span>Games played</span></div>
+    </div>
+    ${focus ? `<div class="focus" style="margin-top:18px"><div><div class="eyebrow">🎯 Your next focus</div><h2>${focus.t.icon} ${esc(focus.t.name)}</h2>
+      <p class="muted" style="margin:4px 0 0">${focus.fresh ? "You haven't tried this topic yet." : `You're getting ${focus.pct}% right here. A quick lesson will help.`}</p></div>
+      <div class="row"><button class="btn ghost" id="fVid">🎬 Video</button><button class="btn grad" id="fLes">📖 Lesson + practice</button></div></div>`
+      : `<div class="focus" style="margin-top:18px"><div><div class="eyebrow">🏆 Nice</div><h2>You're strong in every topic you've tried</h2></div></div>`}
+    <div class="sechd" style="margin-top:22px"><h2>Topics</h2><span class="muted">Based on your last ${total} answers</span></div>
+    <div class="card" style="padding:0;overflow:hidden;margin-top:12px">${per.map(x => `
+      <div class="prow">
+        <div class="pn"><span style="font-size:22px">${x.t.icon}</span>${esc(x.t.name)}</div>
+        <div class="pbar"><div class="meter" role="img" aria-label="${x.pct}% right"><i style="width:${x.n ? Math.max(x.pct, 3) : 0}%;background:${x.lv.color}"></i></div>
+          <div class="pmeta"><span>${x.n ? `${x.ok}/${x.n} right · ${x.pct}%` : "Not tried yet"}</span>${x.n ? `<span class="chip ${x.lv.cls}" style="padding:1px 8px">${x.lv.label}</span>` : ""}</div></div>
+        <button class="btn ghost sm" data-prac="${x.t.id}">Practise</button>
+      </div>`).join("")}</div>
+    <p class="muted" style="font-size:13px;margin:12px 0 0">Topics need at least 5 answers before they get a rating. Word Match practises vocab, so it isn't counted here.</p>`;
+  if (focus) { $("#fVid").onclick = () => topicPage(focus.t, "video"); $("#fLes").onclick = () => topicPage(focus.t, "lesson"); }
+  document.querySelectorAll("[data-prac]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.prac), "lesson"));
 }
 
 /* ---------- Daily challenge ---------- */
