@@ -28,6 +28,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #FACC15;outline-offse
 .btn:disabled{opacity:.55;cursor:default}
 .logo{font-family:var(--display);font-weight:800;font-size:44px;letter-spacing:-.04em;line-height:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:4px}
 .logo.sm{font-size:28px}
+.logobtn{border:0;background:none;padding:0;cursor:pointer;border-radius:8px}
 .muted{color:var(--muted)}
 .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -230,8 +231,8 @@ async function saveGame(game, score, ans, coins) {
 }
 
 /* ---------- shell ---------- */
-function bar() { return `<header class="bar"><div class="logo sm">cltch</div><div class="row"><span class="pill" id="coins">🪙 ${profile.coins}</span><button class="btn ghost sm" id="out">Sign out</button></div></header>`; }
-function bindBar() { $("#out").onclick = async () => { stopTimer(); await sb.auth.signOut(); }; }
+function bar() { return `<header class="bar"><button class="logobtn" id="logo" aria-label="Go to home"><span class="logo sm">cltch</span></button><div class="row"><span class="pill" id="coins">🪙 ${profile.coins}</span><button class="btn ghost sm" id="out">Sign out</button></div></header>`; }
+function bindBar() { $("#logo").onclick = () => { stopTimer(); GM = null; renderHome(); }; $("#out").onclick = async () => { stopTimer(); await sb.auth.signOut(); }; }
 function renderHome() {
   view(`${bar()}<main class="wrap">
     <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div>
