@@ -107,7 +107,21 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.
 .lbrow:last-child{border-bottom:0}
 .lbrow.me{background:var(--accent-soft)}
 .rank{width:30px;text-align:center;font-family:var(--display);font-weight:800;font-size:18px;flex:none}
-.lbname{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbname{flex:1;min-width:0;display:flex;flex-direction:column}
+.lbname b,.lbname small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbname b{font-weight:600}
+.lbname small{color:var(--muted);font-size:12px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:19px;line-height:1;flex:none}
+.av.lg{width:92px;height:92px;font-size:48px}
+.avbtn{border:0;background:none;padding:0;border-radius:50%}
+.avbtn .av{width:34px;height:34px;box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
+.pickgrid button{height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:24px;display:grid;place-items:center}
+.pickgrid button.on{border-color:var(--accent);background:var(--accent-soft)}
+.swatch{width:36px;height:36px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--line)}
+.swatch.on{box-shadow:0 0 0 3px var(--accent)}
+textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;min-height:64px}
+textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 .lbscore{font-weight:800;white-space:nowrap}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--brand);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center;z-index:20}
@@ -138,6 +152,10 @@ const app = $("#app");
 const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const AVATARS = ["⚽", "🏀", "🎮", "🎧", "🐱", "🐶", "🦊", "🐼", "🦁", "🐸", "🦄", "🐉", "🚀", "⚡", "🔥", "🌙", "🍕", "🧋", "👾", "🤖"];
+const AV_BGS = ["#14532D", "#16A34A", "#FACC15", "#0EA5E9", "#6366F1", "#EC4899", "#F97316", "#10301C"];
+const avHTML = (a, bg, cls) => `<span class="av ${cls || ""}" style="background:${AV_BGS.includes(bg) ? bg : AV_BGS[0]}">${esc(AVATARS.includes(a) ? a : AVATARS[0])}</span>`;
 
 let user = null, profile = null, best = {}, GM = null, gTimer = null;
 
@@ -207,11 +225,11 @@ function renderCheck(em) {
 async function loadHome() {
   view(`<main class="wrap"><p class="muted">Loading…</p></main>`);
   const [p, s] = await Promise.all([
-    sb.from("profiles").select("nickname,year_level,coins").eq("id", user.id).maybeSingle(),
+    sb.from("profiles").select("nickname,year_level,coins,bio,avatar,avatar_bg").eq("id", user.id).maybeSingle(),
     sb.from("game_scores").select("game,score")
   ]);
   if (p.error) { view(`<main class="wrap"><div class="card"><h2>Couldn't load your profile</h2><p class="muted">${esc(p.error.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div></main>`); return; }
-  profile = p.data || { nickname: (user.user_metadata && user.user_metadata.nickname) || "Student", year_level: 7, coins: 0 };
+  profile = Object.assign({ bio: "", avatar: AVATARS[0], avatar_bg: AV_BGS[0] }, p.data || { nickname: (user.user_metadata && user.user_metadata.nickname) || "Student", year_level: 7, coins: 0 });
   best = {};
   (s.data || []).forEach(r => {
     if (r.game === "match") { if (best.match == null || r.score < best.match) best.match = r.score; }
@@ -231,8 +249,8 @@ async function saveGame(game, score, ans, coins) {
 }
 
 /* ---------- shell ---------- */
-function bar() { return `<header class="bar"><button class="logobtn" id="logo" aria-label="Go to home"><span class="logo sm">cltch</span></button><div class="row"><span class="pill" id="coins">🪙 ${profile.coins}</span><button class="btn ghost sm" id="out">Sign out</button></div></header>`; }
-function bindBar() { $("#logo").onclick = () => { stopTimer(); GM = null; renderHome(); }; $("#out").onclick = async () => { stopTimer(); await sb.auth.signOut(); }; }
+function bar() { return `<header class="bar"><button class="logobtn" id="logo" aria-label="Go to home"><span class="logo sm">cltch</span></button><div class="row"><span class="pill" id="coins">🪙 ${profile.coins}</span><button class="avbtn" id="meBtn" aria-label="Edit profile">${avHTML(profile.avatar, profile.avatar_bg)}</button><button class="btn ghost sm" id="out">Sign out</button></div></header>`; }
+function bindBar() { $("#logo").onclick = () => { stopTimer(); GM = null; renderHome(); }; $("#meBtn").onclick = () => { stopTimer(); GM = null; renderProfile(); }; $("#out").onclick = async () => { stopTimer(); await sb.auth.signOut(); }; }
 function renderHome() {
   view(`${bar()}<main class="wrap">
     <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div>
@@ -275,9 +293,54 @@ async function renderLB(game) {
   if (!el || lbGame !== g) return;
   if (error) { el.innerHTML = `<p style="padding:16px;margin:0">Couldn't load the leaderboard. ${esc(error.message)}</p>`; return; }
   if (!data || !data.length) { el.innerHTML = `<p class="muted" style="padding:16px;margin:0">No scores yet. Be the first! 🚀</p>`; return; }
-  let html = data.map((r, i) => `<div class="lbrow ${r.me ? "me" : ""}"><span class="rank">${medal[i] || i + 1}</span><span class="lbname">${esc(r.nickname)}${r.me ? " (you)" : ""}</span><span class="lbscore">${r.best}${LBN[g][1]}</span></div>`).join("");
-  if (!data.some(r => r.me) && best[g] != null) html += `<div class="lbrow me"><span class="rank">–</span><span class="lbname">You</span><span class="lbscore">${best[g]}${LBN[g][1]}</span></div>`;
+  let html = data.map((r, i) => `<div class="lbrow ${r.me ? "me" : ""}"><span class="rank">${medal[i] || i + 1}</span>${avHTML(r.avatar, r.avatar_bg)}<span class="lbname"><b>${esc(r.nickname)}${r.me ? " (you)" : ""}</b>${r.bio ? `<small>${esc(r.bio)}</small>` : ""}</span><span class="lbscore">${r.best}${LBN[g][1]}</span></div>`).join("");
+  if (!data.some(r => r.me) && best[g] != null) html += `<div class="lbrow me"><span class="rank">–</span>${avHTML(profile.avatar, profile.avatar_bg)}<span class="lbname"><b>${esc(profile.nickname)} (you)</b></span><span class="lbscore">${best[g]}${LBN[g][1]}</span></div>`;
   el.innerHTML = html;
+}
+
+/* ---------- Profile ---------- */
+function renderProfile() {
+  const d = { nickname: profile.nickname, bio: profile.bio || "", avatar: profile.avatar, avatar_bg: profile.avatar_bg };
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">Your profile</div><h1>Make it yours ✨</h1></div><button class="btn ghost sm" id="pBack">All games</button></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:18px">
+      <div class="row" style="gap:16px"><span id="pPrev"></span><div style="min-width:0"><b id="pName" style="font-size:20px;font-family:var(--display)"></b><p class="muted" id="pBio" style="margin:2px 0 0"></p></div></div>
+      <label>Nickname<input id="pNick" maxlength="30" autocomplete="off"></label>
+      <label>Bio <span class="muted" id="pCount" style="font-weight:400"></span><textarea id="pBioIn" maxlength="80" placeholder="e.g. Left-footed winger. Maths grinder."></textarea></label>
+      <div class="note">🔒 Everyone on the leaderboard can see your nickname and bio. Don't add your full name, school, age or anything private.</div>
+      <div><div class="eyebrow" style="margin-bottom:8px">Avatar</div><div class="pickgrid">${AVATARS.map(a => `<button type="button" data-av="${a}" aria-label="Avatar ${a}">${a}</button>`).join("")}</div></div>
+      <div><div class="eyebrow" style="margin-bottom:8px">Colour</div><div class="row">${AV_BGS.map(c => `<button type="button" class="swatch" data-bg="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join("")}</div></div>
+      <div class="err" id="pErr"></div>
+      <div class="row end"><button class="btn grad" id="pSave">Save profile</button></div>
+    </div></main>`);
+  bindBar();
+  $("#pBack").onclick = renderHome;
+  $("#pNick").value = d.nickname; $("#pBioIn").value = d.bio;
+  const paint = () => {
+    $("#pPrev").innerHTML = avHTML(d.avatar, d.avatar_bg, "lg");
+    $("#pName").textContent = d.nickname.trim() || "Nickname";
+    $("#pBio").textContent = d.bio.trim() || "No bio yet";
+    $("#pCount").textContent = `${d.bio.length}/80`;
+    document.querySelectorAll("[data-av]").forEach(b => b.classList.toggle("on", b.dataset.av === d.avatar));
+    document.querySelectorAll("[data-bg]").forEach(b => b.classList.toggle("on", b.dataset.bg === d.avatar_bg));
+  };
+  $("#pNick").oninput = e => { d.nickname = e.target.value; paint(); };
+  $("#pBioIn").oninput = e => { d.bio = e.target.value; paint(); };
+  document.querySelectorAll("[data-av]").forEach(b => b.onclick = () => { d.avatar = b.dataset.av; paint(); });
+  document.querySelectorAll("[data-bg]").forEach(b => b.onclick = () => { d.avatar_bg = b.dataset.bg; paint(); });
+  paint();
+  $("#pSave").onclick = async () => {
+    const err = $("#pErr"), btn = $("#pSave"), upd = { nickname: d.nickname.trim(), bio: d.bio.trim(), avatar: d.avatar, avatar_bg: d.avatar_bg };
+    err.textContent = "";
+    if (!upd.nickname) { err.textContent = "Your nickname can't be empty."; return; }
+    btn.disabled = true; btn.textContent = "Saving…";
+    const { error } = await sb.from("profiles").update(upd).eq("id", user.id);
+    btn.disabled = false; btn.textContent = "Save profile";
+    if (error) { err.textContent = "Couldn't save. " + error.message; return; }
+    Object.assign(profile, upd);
+    toast("Profile saved ✓");
+    renderProfile();
+  };
 }
 
 /* ---------- Year 7 maths generator ---------- */
