@@ -140,6 +140,31 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.
 .focus h2{font-size:22px;margin-top:2px}
 @media (max-width:600px){.prow{grid-template-columns:1fr auto}.prow .pbar{grid-column:1/-1;grid-row:2}}
 
+/* textbook */
+.tbbanner{border:1.5px solid var(--line);background:linear-gradient(135deg,#EEF3EA,#FEF9E1);border-radius:var(--r);padding:20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.tbbanner h2{font-size:22px;margin-top:4px}
+.chrow{width:100%;display:grid;grid-template-columns:30px 30px 1fr auto;gap:10px;align-items:center;padding:12px 16px;border:0;border-bottom:1px solid var(--line);background:var(--surface);text-align:left}
+.chrow:last-child{border-bottom:0}
+.chrow:hover{background:var(--surface-2)}
+.chnum{font-family:var(--display);font-weight:800;color:var(--muted);text-align:center}
+.chi{font-size:20px;text-align:center}
+.cht{display:flex;flex-direction:column;min-width:0}
+.cht b{font-weight:700}
+.cht small{color:var(--muted);font-size:12px}
+.learn{margin:0;padding-left:20px}
+.lesson ol{margin:0 0 8px;padding-left:20px}
+.tbtable{border-collapse:collapse;margin:6px 0 12px;font-size:14px;display:block;max-width:100%;width:max-content;overflow-x:auto}
+.lesson{overflow-wrap:break-word}
+.tbtable th,.tbtable td{border:1px solid var(--line);padding:6px 10px;text-align:center}
+.tbtable th{background:var(--surface-2);font-weight:700}
+.tbfig{display:block;width:100%;max-width:300px;height:auto;margin:6px auto 10px;font-family:var(--body);font-size:13px;fill:var(--ink)}
+.stemleaf{border-collapse:collapse;margin:4px auto;font-family:ui-monospace,Menlo,monospace;font-size:15px}
+.stemleaf th{font-family:var(--body);font-size:12px;color:var(--muted);padding:2px 10px;text-align:left}
+.stemleaf td{padding:3px 10px}
+.stemleaf td.st{border-right:2px solid var(--ink);text-align:right;font-weight:700}
+.qfig{display:flex;flex-direction:column;align-items:center}
+.qfig .tbtable{margin:0 auto}
+
 /* whiteboard */
 .wbfab{position:fixed;right:18px;bottom:18px;width:58px;height:58px;border-radius:50%;border:0;background:var(--grad);font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:15}
 .wb{position:fixed;inset:0;background:rgba(16,48,28,.55);z-index:30;display:grid;place-items:center;padding:16px}
@@ -204,6 +229,7 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="textbook-maths.js"></script>
 <script>
 /* ===== SETTINGS: paste your publishable (anon) key below ===== */
 const SUPABASE_URL = "https://lnpsfzrzobjhxaslbuod.supabase.co";
@@ -320,7 +346,7 @@ function bindBar() { $("#logo").onclick = () => { stopTimer(); GM = null; render
 function renderHome() {
   const dq = dailyQ();
   view(`${bar()}<main class="wrap">
-    <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><div class="row"><button class="btn ghost" id="prBtn">📈 My progress</button><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div></div>
+    <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><div class="row"><button class="btn ghost" id="tbBtn">📚 Textbook</button><button class="btn ghost" id="prBtn">📈 My progress</button><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div></div>
     <div class="yearchips"><button class="on">Year 7</button><button disabled>Year 8 · soon</button><button disabled>Year 9 · soon</button></div>
 
     <section class="daily"><div><div class="eyebrow">🎯 Daily challenge · ${todayKey()}</div>
@@ -340,10 +366,16 @@ function renderHome() {
 
     <div class="sechd"><h2>🎬 Videos</h2><span class="muted">Watch, then answer questions underneath</span></div>
     <div class="topicgrid">${TOPICS.map(t => `<button class="vcard" data-video="${t.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${t.vid}/hqdefault.jpg')"></span><span class="vb"><b>${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.vt)} · ${t.vd}</span></span></button>`).join("")}</div>
+
+    <div class="sechd"><h2>📚 Textbook</h2><span class="muted">Victorian Curriculum 2.0</span></div>
+    <section class="tbbanner"><div><div class="eyebrow">Year 7 Maths · ${window.TB_MATHS ? window.TB_MATHS.chapters.length : 23} chapters</div><h2>Your whole year, in one place</h2>
+      <p class="muted" style="margin:4px 0 0">Every Year 7 maths topic, with lessons, diagrams and practice questions. English, Science and Humanities are coming soon.</p></div>
+      <button class="btn grad" id="tbOpen">Open the textbook</button></section>
   </main>`);
   bindBar();
   $("#lbBtn").onclick = () => renderLB();
   $("#prBtn").onclick = renderProgress;
+  $("#tbBtn").onclick = renderTextbook; $("#tbOpen").onclick = renderTextbook;
   const dp = $("#dPlay"); if (dp) dp.onclick = renderDaily;
   document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => ({ penalty: startPen, blitz: startBlitz, match: startMatch })[b.dataset.game]());
   document.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.lesson), "lesson"));
@@ -426,11 +458,11 @@ const TOPICS = [
 const topicById = id => TOPICS.find(t => t.id === id);
 
 function mountPractice(el, topic) {
-  const N = 5; let q, n = 0, right = 0, ans = [];
-  const next = () => { q = gen7(topic.types); draw(); };
+  const N = topic.n || 5; let q, n = 0, right = 0, ans = [];
+  const next = () => { q = topic.gen ? topic.gen() : gen7(topic.types); draw(); };
   const draw = () => {
     el.innerHTML = `<div class="qcard"><div class="row" style="justify-content:space-between"><div class="eyebrow">Practice · ${esc(topic.name)}</div><span class="chip">${n + 1} of ${N}</span></div>
-      <div class="qtext">${esc(q.q)}</div>${optsHTML(q, "data-pr")}<div class="prw"></div></div>`;
+      <div class="qtext">${esc(q.q)}</div>${q.fig ? `<div class="qfig">${q.fig}</div>` : ""}${optsHTML(q, "data-pr")}<div class="prw"></div></div>`;
     el.querySelectorAll("[data-pr]").forEach(b => b.onclick = () => {
       const p = +b.dataset.pr, ok = p === q.a;
       el.querySelectorAll("[data-pr]").forEach(x => { x.disabled = true; const i = +x.dataset.pr; if (i === q.a) x.classList.add("right"); else if (i === p) x.classList.add("wrong"); });
@@ -464,6 +496,46 @@ function topicPage(t, mode) {
   $("#tWb").onclick = openWB;
   $("#tOther").onclick = () => topicPage(t, isVid ? "lesson" : "video");
   mountPractice($("#tPrac"), t);
+}
+
+/* ---------- Textbook ---------- */
+const TB_VIDEO = { n1: "sq", n5: "frac", n6: "ooo", n7: "pct", n8: "neg", a3: "alg" };
+async function renderTextbook() {
+  const TB = window.TB_MATHS;
+  if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">Make sure textbook-maths.js is in the same folder as index.html.</p></div></main>`); bindBar(); return; }
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">📚 Cltch Textbook · Victorian Curriculum 2.0</div><h1>Year 7 Textbook</h1></div><button class="btn ghost sm" id="tbBack">All games</button></div>
+    <div class="yearchips"><button class="on">🧮 Maths</button><button disabled>📝 English · soon</button><button disabled>🔬 Science · soon</button><button disabled>🌏 Humanities · soon</button></div>
+    <p class="muted" style="margin:0">${TB.chapters.length} chapters covering every Level 7 maths content description. Each one has a lesson and 8 practice questions.</p>
+    ${TB.units.map(u => `<div class="sechd"><h2>${esc(u.name)}</h2><span class="muted">${u.chapters.length} chapter${u.chapters.length > 1 ? "s" : ""}</span></div>
+      <div class="card" style="padding:0;overflow:hidden;margin-top:12px">${u.chapters.map(c => `<button class="chrow" data-ch="${c.id}"><span class="chnum">${c.num}</span><span class="chi">${c.icon}</span><span class="cht"><b>${esc(c.title)}</b><small>${esc(c.code)}</small></span><span id="chs-${c.id}"></span></button>`).join("")}</div>`).join("")}
+    <p class="muted" style="font-size:12px;margin:14px 0 0">Chapters follow the Victorian Curriculum F–10 Version 2.0, Mathematics Level 7. Content descriptions © VCAA. Lessons and questions are written for Cltch.</p></main>`);
+  bindBar(); $("#tbBack").onclick = renderHome;
+  document.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => renderChapter(TB.chapters.find(c => c.id === b.dataset.ch)));
+  const r = await sb.from("answers").select("category,correct").like("category", "TB:%").limit(1000);
+  if (r.error || !r.data) return;
+  const st = {}; r.data.forEach(a => { const id = a.category.slice(3); st[id] = st[id] || { n: 0, ok: 0 }; st[id].n++; if (a.correct) st[id].ok++; });
+  Object.keys(st).forEach(id => { const el = $("#chs-" + id); if (!el) return; const p = Math.round(st[id].ok / st[id].n * 100), lv = level(p, st[id].n);
+    el.innerHTML = `<span class="chip ${lv.cls}">${st[id].n >= 5 ? lv.label.split(" ")[0] + " " : ""}${p}%</span>`; });
+}
+function renderChapter(ch) {
+  const TB = window.TB_MATHS, i = TB.chapters.indexOf(ch), prev = TB.chapters[i - 1], next = TB.chapters[i + 1], vid = TB_VIDEO[ch.id] && topicById(TB_VIDEO[ch.id]);
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">📚 Year 7 Maths · ${esc(ch.unit)} · Chapter ${ch.num}</div><h1>${ch.icon} ${esc(ch.title)}</h1></div><button class="btn ghost sm" id="cBack">Textbook</button></div>
+    <div class="row"><span class="chip">${esc(ch.code)}</span><span class="muted" style="font-size:13px">Victorian Curriculum 2.0</span></div>
+    <div class="card"><div class="eyebrow" style="margin-bottom:6px">In this chapter you'll learn</div><ul class="learn">${ch.learn.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
+    <div class="card lesson">${ch.html}</div>
+    <div class="row"><button class="btn ghost" id="cWb">✏️ Open whiteboard</button>${vid ? `<button class="btn ghost" id="cVid">🎬 Watch a video on this</button>` : ""}</div>
+    <div class="sechd"><h2>🎯 Check your understanding</h2><span class="muted">8 questions</span></div>
+    <div id="cPrac"></div>
+    <div class="row" style="justify-content:space-between;margin-top:6px">${prev ? `<button class="btn ghost" id="cPrev">← ${esc(prev.title)}</button>` : "<span></span>"}${next ? `<button class="btn" id="cNext">${esc(next.title)} →</button>` : ""}</div>
+  </main>`);
+  bindBar();
+  $("#cBack").onclick = renderTextbook; $("#cWb").onclick = openWB;
+  if (vid) $("#cVid").onclick = () => topicPage(vid, "video");
+  if (prev) $("#cPrev").onclick = () => renderChapter(prev);
+  if (next) $("#cNext").onclick = () => renderChapter(next);
+  mountPractice($("#cPrac"), { name: ch.title, gen: ch.gen, n: 8 });
 }
 
 /* ---------- My progress ---------- */
