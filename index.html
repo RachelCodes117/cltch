@@ -229,11 +229,11 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="textbook-maths.js"></script>
-<script src="textbook-maths8.js"></script>
-<script src="textbook-humanities.js"></script>
-<script src="textbook-english.js"></script>
-<script src="textbook-science.js"></script>
+<script src="year7/textbook-maths.js"></script>
+<script src="year8/textbook-maths8.js"></script>
+<script src="year7/textbook-humanities.js"></script>
+<script src="year7/textbook-english.js"></script>
+<script src="year7/textbook-science.js"></script>
 <script>
 /* ===== SETTINGS: paste your publishable (anon) key below ===== */
 const SUPABASE_URL = "https://lnpsfzrzobjhxaslbuod.supabase.co";
@@ -518,7 +518,7 @@ const BOOK_INTRO = {
 };
 async function renderTextbook(key, year) {
   TB_YEAR = year || TB_YEAR || YEAR; const books = BOOKS(TB_YEAR); const TB = books.find(b => b.key === key) || books[0];
-  if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">Make sure the textbook files are in the same folder as index.html.</p></div></main>`); bindBar(); return; }
+  if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">These files didn't load. Check they're in the right folder, then commit + push:</p><ul>${[["TB_MATHS","year7/textbook-maths.js"],["TB_MATHS8","year8/textbook-maths8.js"],["TB_ENG","year7/textbook-english.js"],["TB_SCI","year7/textbook-science.js"],["TB_HUM","year7/textbook-humanities.js"]].map(([g, f]) => `<li>${window[g] ? "✅" : "❌"} ${f}</li>`).join("")}</ul></div></main>`); bindBar(); return; }
   view(`${bar()}<main class="wrap narrow">
     <div class="pagehd"><div><div class="eyebrow">📚 Cltch Textbook · Victorian Curriculum 2.0</div><h1>Year ${TB_YEAR} ${esc(TB.short)}</h1></div><button class="btn ghost sm" id="tbBack">All games</button></div>
     <div class="yearchips">${[7, 8].map(y => `<button data-tbyear="${y}" class="${y === TB_YEAR ? "on" : ""}">Year ${y}</button>`).join("")}</div>
