@@ -101,6 +101,14 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.
 .mtile.up{background:var(--surface);color:var(--ink);border-color:var(--accent)}
 .mtile.done{background:color-mix(in srgb,var(--good) 16%,var(--surface));border-color:var(--good);color:var(--ink)}
 
+/* leaderboard */
+.lbrow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.lbrow:last-child{border-bottom:0}
+.lbrow.me{background:var(--accent-soft)}
+.rank{width:30px;text-align:center;font-family:var(--display);font-weight:800;font-size:18px;flex:none}
+.lbname{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbscore{font-weight:800;white-space:nowrap}
+
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--brand);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center;z-index:20}
 .toast.on{opacity:1}
 
@@ -226,7 +234,7 @@ function bar() { return `<header class="bar"><div class="logo sm">cltch</div><di
 function bindBar() { $("#out").onclick = async () => { stopTimer(); await sb.auth.signOut(); }; }
 function renderHome() {
   view(`${bar()}<main class="wrap">
-    <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div></div>
+    <div class="pagehd"><div><div class="eyebrow">Year 7 mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div>
     <div class="yearchips"><button class="on">Year 7</button><button disabled>Year 8 · soon</button><button disabled>Year 9 · soon</button></div>
     <div class="gamegrid">
       <button class="gcard" data-game="penalty"><span class="gi">⚽</span><b>Penalty Shootout</b><span class="muted">Answer a maths question to take your shot. Get it wrong and the keeper saves it.</span><span class="chip good" style="align-self:flex-start">Best: ${best.penalty != null ? best.penalty + "/5" : "–"}</span></button>
@@ -234,16 +242,41 @@ function renderHome() {
       <button class="gcard" data-game="match"><span class="gi">🃏</span><b>Word Match</b><span class="muted">Flip tiles to match each word with its meaning in as few moves as you can.</span><span class="chip good" style="align-self:flex-start">Best: ${best.match != null ? best.match + " moves" : "–"}</span></button>
     </div></main>`);
   bindBar();
+  $("#lbBtn").onclick = () => renderLB();
   document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => ({ penalty: startPen, blitz: startBlitz, match: startMatch })[b.dataset.game]());
 }
 function endScreen(eyebrow, big, msg, nb, coins, again, game, score, ans) {
   view(`${bar()}<main class="wrap narrow"><div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;padding:30px">
     <div class="eyebrow">${eyebrow}</div><div class="bigscore">${big}</div><p style="margin:0">${msg}</p>
     ${nb ? `<span class="chip good">🏆 New best!</span>` : ""}<span class="chip good">🪙 +${coins} coins</span><span class="muted" id="saving" style="font-size:13px">Saving…</span>
-    <div class="row" style="justify-content:center"><button class="btn ghost" id="gBack">All games</button><button class="btn grad" id="gAgain">Play again</button></div></div></main>`);
+    <div class="row" style="justify-content:center"><button class="btn ghost" id="gBack">All games</button><button class="btn ghost" id="gLb" disabled>🏆 Leaderboard</button><button class="btn grad" id="gAgain">Play again</button></div></div></main>`);
   bindBar();
-  $("#gBack").onclick = renderHome; $("#gAgain").onclick = again;
-  saveGame(game, score, ans, coins).then(ok => { const s = $("#saving"); if (s) s.textContent = ok ? "Saved ✓" : "Not saved"; const c = $("#coins"); if (c) c.textContent = "🪙 " + profile.coins; });
+  $("#gBack").onclick = renderHome; $("#gAgain").onclick = again; $("#gLb").onclick = () => renderLB(game);
+  saveGame(game, score, ans, coins).then(ok => { const l = $("#gLb"); if (l) l.disabled = false; const s = $("#saving"); if (s) s.textContent = ok ? "Saved ✓" : "Not saved"; const c = $("#coins"); if (c) c.textContent = "🪙 " + profile.coins; });
+}
+
+/* ---------- Leaderboard ---------- */
+const LBN = { penalty: ["⚽ Penalty", "/5"], blitz: ["⚡ Blitz", " pts"], match: ["🃏 Match", " moves"] };
+let lbGame = "penalty";
+async function renderLB(game) {
+  if (game) lbGame = game;
+  const g = lbGame, medal = ["🥇", "🥈", "🥉"];
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">Top 10 · all time</div><h1>🏆 Leaderboard</h1></div><button class="btn ghost sm" id="lbBack">All games</button></div>
+    <div class="tabs" style="grid-template-columns:repeat(3,1fr)">${Object.keys(LBN).map(k => `<button type="button" data-lb="${k}" class="${k === g ? "on" : ""}">${LBN[k][0]}</button>`).join("")}</div>
+    <div class="card" style="padding:0;overflow:hidden" id="lbList"><p class="muted" style="padding:16px;margin:0">Loading…</p></div>
+    ${g === "match" ? `<p class="muted" style="margin:0;font-size:13px">Fewest moves wins.</p>` : ""}</main>`);
+  bindBar();
+  $("#lbBack").onclick = renderHome;
+  document.querySelectorAll("[data-lb]").forEach(b => b.onclick = () => renderLB(b.dataset.lb));
+  const { data, error } = await sb.rpc("leaderboard", { g });
+  const el = $("#lbList");
+  if (!el || lbGame !== g) return;
+  if (error) { el.innerHTML = `<p style="padding:16px;margin:0">Couldn't load the leaderboard. ${esc(error.message)}</p>`; return; }
+  if (!data || !data.length) { el.innerHTML = `<p class="muted" style="padding:16px;margin:0">No scores yet. Be the first! 🚀</p>`; return; }
+  let html = data.map((r, i) => `<div class="lbrow ${r.me ? "me" : ""}"><span class="rank">${medal[i] || i + 1}</span><span class="lbname">${esc(r.nickname)}${r.me ? " (you)" : ""}</span><span class="lbscore">${r.best}${LBN[g][1]}</span></div>`).join("");
+  if (!data.some(r => r.me) && best[g] != null) html += `<div class="lbrow me"><span class="rank">–</span><span class="lbname">You</span><span class="lbscore">${best[g]}${LBN[g][1]}</span></div>`;
+  el.innerHTML = html;
 }
 
 /* ---------- Year 7 maths generator ---------- */
