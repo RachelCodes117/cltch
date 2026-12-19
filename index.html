@@ -370,8 +370,9 @@ function renderHome() {
     <div class="sechd"><h2>📖 Quick lessons</h2><span class="muted">${YEAR === 8 ? "Year 7 refreshers · Year 8 lessons coming soon" : "2-minute reads, then practise"}</span></div>
     <div class="topicgrid">${TOPICS.map(t => `<button class="gcard" data-lesson="${t.id}"><span class="gi">${t.icon}</span><b style="font-size:17px">${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.blurb)}</span></button>`).join("")}</div>
 
-    <div class="sechd"><h2>🎬 Videos</h2><span class="muted">${YEAR === 8 ? "Year 7 refreshers · Year 8 videos coming soon" : "Watch, then answer questions underneath"}</span></div>
-    <div class="topicgrid">${TOPICS.map(t => `<button class="vcard" data-video="${t.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${t.vid}/hqdefault.jpg')"></span><span class="vb"><b>${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.vt)} · ${t.vd}</span></span></button>`).join("")}</div>
+    <div class="sechd"><h2>🎬 Videos</h2><span class="muted" id="vidNote">${vidNote()}</span></div>
+    <div class="yearchips" id="vidSubj">${VID_SUBJECTS.map(([k, l]) => `<button data-vsubj="${k}" class="${k === VID_SUBJ ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="topicgrid" id="vidGrid">${vidGridHTML()}</div>
 
     <div class="sechd"><h2>📚 Textbook</h2><span class="muted">Victorian Curriculum 2.0</span></div>
     <section class="tbbanner"><div><div class="eyebrow">Year ${YEAR} · Maths, English, Science + Humanities · ${BOOKS(YEAR).reduce((n, b) => n + b.chapters.length, 0)} chapters</div><h2>Your whole year, in one place</h2>
@@ -386,7 +387,12 @@ function renderHome() {
   const dp = $("#dPlay"); if (dp) dp.onclick = renderDaily;
   document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => ({ penalty: startPen, blitz: startBlitz, match: startMatch })[b.dataset.game]());
   document.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.lesson), "lesson"));
-  document.querySelectorAll("[data-video]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.video), "video"));
+  bindVidGrid();
+  document.querySelectorAll("[data-vsubj]").forEach(b => b.onclick = () => {
+    VID_SUBJ = b.dataset.vsubj;
+    document.querySelectorAll("[data-vsubj]").forEach(x => x.classList.toggle("on", x === b));
+    $("#vidGrid").innerHTML = vidGridHTML(); $("#vidNote").textContent = vidNote(); bindVidGrid();
+  });
 }
 function endScreen(eyebrow, big, msg, nb, coins, again, game, score, ans) {
   view(`${bar()}<main class="wrap narrow"><div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;padding:30px">
@@ -505,6 +511,77 @@ function topicPage(t, mode) {
   mountPractice($("#tPrac"), t);
 }
 
+/* ---------- Subject videos (one per textbook chapter) ---------- */
+const CH_VIDEOS = {
+  el1: { v: "GHnl1O3NGJk", t: "Comma story", by: "TED-Ed" },
+  el2: { v: "4xS2BgkjsFg", t: "Active and passive voice", by: "EasyTeaching" },
+  el3: { v: "ptM7FzyjtRk", t: "Grammar's great divide: the Oxford comma", by: "TED-Ed" },
+  el6: { v: "YEaSxhcns7Y", t: "Where did English come from?", by: "TED-Ed" },
+  et1: { v: "Hhk4N9A0oCA", t: "What makes a hero?", by: "TED-Ed" },
+  et2: { v: "A0edKgL9EgM", t: "The art of the metaphor", by: "TED-Ed" },
+  ey2: { v: "O2dEuMFR8kw", t: "What Aristotle and Joshua Bell can teach us about persuasion", by: "TED-Ed" },
+  ey4: { v: "XakoA2D0Okw", t: "When to use me, myself and I", by: "TED-Ed" },
+  e8l3: { v: "th-zyfvwDdI", t: "How to use a semicolon", by: "TED-Ed" },
+  e8l8: { v: "YEaSxhcns7Y", t: "Where did English come from?", by: "TED-Ed" },
+  e8t1: { v: "6a6kbU88wu0", t: "How to recognize a dystopia", by: "TED-Ed" },
+  e8t5: { v: "RSoRzTtwgP4", t: "How to write descriptively", by: "TED-Ed" },
+  e8y1: { v: "eIho2S0ZahI", t: "How to speak so that people want to listen", by: "TED" },
+  e8y2: { v: "q-Y-z6HmRgI", t: "How to choose your news", by: "TED-Ed" },
+  e8y4: { v: "O2dEuMFR8kw", t: "What Aristotle and Joshua Bell can teach us about persuasion", by: "TED-Ed" },
+  sb1: { v: "wpKulkADzBk", t: "Dichotomous keys", by: "Amoeba Sisters" },
+  sb2: { v: "8IlzKri08kk", t: "Introduction to cells: the grand cell tour", by: "Amoeba Sisters" },
+  sb3: { v: "Og5xAdC8EUI", t: "How your digestive system works", by: "TED-Ed" },
+  sb4: { v: "MuKs9o1s8h8", t: "Fabulous food chains", by: "Crash Course Kids" },
+  sc1: { v: "tJplytSR-ww", t: "Solid, liquid, gas and … plasma?", by: "TED-Ed" },
+  sc3: { v: "yQP4UJhNn0I", t: "Just how small is an atom?", by: "TED-Ed" },
+  se1: { v: "AQ5vty8f9Xc", t: "Moon phases", by: "Crash Course Astronomy" },
+  se2: { v: "7Bxw4kkeHJ8", t: "What are rocks and how do they form?", by: "Crash Course Geography" },
+  se3: { v: "PddQvyiBfdc", t: "What happens when continents collide?", by: "TED-Ed" },
+  sp1: { v: "JGO_zDWmkvk", t: "Newton's 3 laws, with a bicycle", by: "TED-Ed" },
+  sp4: { v: "9OVtk6G2TnQ", t: "How batteries work", by: "TED-Ed" },
+  hh4: { v: "1yv_MXNYbAo", t: "The Egyptian Book of the Dead", by: "TED-Ed" },
+  hh5: { v: "ar8S6virCwM", t: "A day in the life of an ancient Athenian", by: "TED-Ed" },
+  hh6: { v: "P5e7cl19Ha0", t: "A day in the life of a Roman soldier", by: "TED-Ed" },
+  hh7: { v: "mP5p4QbvPtc", t: "The incredible history of China's terracotta warriors", by: "TED-Ed" },
+  hg1: { v: "z5G4NCwWUxY", t: "The great aqua adventure (the water cycle)", by: "Crash Course Kids" },
+  hc1: { v: "4_aO31STqeE", t: "What is Parliament?", by: "Parliamentary Education Office" },
+  hc2: { v: "dAs2xbjdVd4", t: "Making a law", by: "Parliamentary Education Office" },
+  he1: { v: "fSo777le8qo", t: "Scarcity and opportunity cost", by: "St. Louis Fed" }
+};
+const vidEmbed = (id, title) => `<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0" title="${esc(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
+const vidCredit = vd => `<p class="muted" style="margin:0;font-size:13px">Video by ${esc(vd.by)}. Not loading? <a href="https://www.youtube.com/watch?v=${vd.v}" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>`;
+const VID_SUBJECTS = [["maths", "🧮 Maths"], ["eng", "📝 English"], ["sci", "🔬 Science"], ["hum", "🌏 Humanities"]];
+let VID_SUBJ = "maths";
+const bandBook = TB => TB.key === "sci" || TB.key === "hum";
+function subjBook(subj, y) { return BOOKS(y).find(b => b.key.replace(/8$/, "") === subj); }
+function vidGridHTML() {
+  if (VID_SUBJ === "maths") return TOPICS.map(t => `<button class="vcard" data-video="${t.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${t.vid}/hqdefault.jpg')"></span><span class="vb"><b>${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.vt)} · ${t.vd}</span></span></button>`).join("");
+  const TB = subjBook(VID_SUBJ, YEAR); if (!TB) return `<p class="muted">This textbook hasn't loaded yet.</p>`;
+  return TB.chapters.filter(c => CH_VIDEOS[c.id]).map(c => { const vd = CH_VIDEOS[c.id]; return `<button class="vcard" data-chvid="${c.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${vd.v}/hqdefault.jpg')"></span><span class="vb"><b>${c.icon} ${esc(c.title)}</b><span class="muted" style="font-size:13px">${esc(vd.t)} · ${esc(vd.by)}</span></span></button>`; }).join("");
+}
+function vidNote() {
+  if (VID_SUBJ === "maths") return YEAR === 8 ? "Year 7 refreshers · Year 8 maths videos coming soon" : "Watch, then answer questions underneath";
+  if (VID_SUBJ === "eng") return `Year ${YEAR} · watch, then answer questions underneath`;
+  return "Years 7–8 · watch, then answer questions underneath";
+}
+function bindVidGrid() {
+  document.querySelectorAll("[data-video]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.video), "video"));
+  document.querySelectorAll("[data-chvid]").forEach(b => b.onclick = () => { const TB = subjBook(VID_SUBJ, YEAR); videoPage(TB.chapters.find(c => c.id === b.dataset.chvid), TB); });
+}
+function videoPage(ch, TB) {
+  const vd = CH_VIDEOS[ch.id];
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">🎬 Video · ${bandBook(TB) ? "Years 7–8" : "Year " + (TB.year || 7)} ${esc(TB.short)}</div><h1>${ch.icon} ${esc(vd.t)}</h1></div><button class="btn ghost sm" id="vBack">All games</button></div>
+    ${vidEmbed(vd.v, vd.t)}${vidCredit(vd)}
+    <div class="row"><button class="btn ghost" id="vWb">✏️ Open whiteboard</button><button class="btn ghost" id="vCh">📖 Read the chapter</button></div>
+    <div class="sechd"><h2>🎯 Your turn</h2><span class="muted">5 questions on ${esc(ch.title.toLowerCase())}</span></div>
+    <div id="vPrac"></div></main>`);
+  bindBar();
+  $("#vBack").onclick = renderHome; $("#vWb").onclick = openWB;
+  $("#vCh").onclick = () => { TB_YEAR = TB.year || (bandBook(TB) ? YEAR : 7); renderChapter(ch, TB); };
+  mountPractice($("#vPrac"), { name: ch.title, gen: ch.gen, n: 5 });
+}
+
 /* ---------- Textbook ---------- */
 const TB_VIDEO = { n1: "sq", n5: "frac", n6: "ooo", n7: "pct", n8: "neg", a3: "alg" };
 if (window.TB_MATHS) Object.assign(window.TB_MATHS, { key: "maths", short: "Maths", icon: "🧮" });
@@ -547,6 +624,7 @@ function renderChapter(ch, TB) {
     <div class="row"><span class="chip">${esc(ch.code)}</span><span class="muted" style="font-size:13px">Victorian Curriculum 2.0</span></div>
     <div class="card"><div class="eyebrow" style="margin-bottom:6px">In this chapter you'll learn</div><ul class="learn">${ch.learn.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
     <div class="card lesson">${ch.html}</div>
+    ${CH_VIDEOS[ch.id] ? `<div class="sechd"><h2>🎬 Watch</h2><span class="muted">${esc(CH_VIDEOS[ch.id].by)}</span></div>${vidEmbed(CH_VIDEOS[ch.id].v, CH_VIDEOS[ch.id].t)}${vidCredit(CH_VIDEOS[ch.id])}` : ""}
     <div class="row"><button class="btn ghost" id="cWb">✏️ Open whiteboard</button>${vid ? `<button class="btn ghost" id="cVid">🎬 Watch a video on this</button>` : ""}</div>
     <div class="sechd"><h2>🎯 Check your understanding</h2><span class="muted">8 questions</span></div>
     <div id="cPrac"></div>
