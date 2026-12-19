@@ -155,7 +155,7 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.
 .lesson ol{margin:0 0 8px;padding-left:20px}
 .tbtable{border-collapse:collapse;margin:6px 0 12px;font-size:14px;display:block;max-width:100%;width:max-content;overflow-x:auto}
 .lesson{overflow-wrap:break-word}
-.tbtable th,.tbtable td{border:1px solid var(--line);padding:6px 10px;text-align:center}
+.tbtable th,.tbtable td{border:1px solid var(--line);padding:6px 10px;text-align:left}
 .tbtable th{background:var(--surface-2);font-weight:700}
 .tbfig{display:block;width:100%;max-width:300px;height:auto;margin:6px auto 10px;font-family:var(--body);font-size:13px;fill:var(--ink)}
 .stemleaf{border-collapse:collapse;margin:4px auto;font-family:ui-monospace,Menlo,monospace;font-size:15px}
@@ -231,6 +231,7 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="textbook-maths.js"></script>
 <script src="textbook-humanities.js"></script>
+<script src="textbook-english.js"></script>
 <script>
 /* ===== SETTINGS: paste your publishable (anon) key below ===== */
 const SUPABASE_URL = "https://lnpsfzrzobjhxaslbuod.supabase.co";
@@ -369,8 +370,8 @@ function renderHome() {
     <div class="topicgrid">${TOPICS.map(t => `<button class="vcard" data-video="${t.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${t.vid}/hqdefault.jpg')"></span><span class="vb"><b>${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.vt)} · ${t.vd}</span></span></button>`).join("")}</div>
 
     <div class="sechd"><h2>📚 Textbook</h2><span class="muted">Victorian Curriculum 2.0</span></div>
-    <section class="tbbanner"><div><div class="eyebrow">Year 7 · Maths + Humanities · ${BOOKS().reduce((n, b) => n + b.chapters.length, 0)} chapters</div><h2>Your whole year, in one place</h2>
-      <p class="muted" style="margin:4px 0 0">Lessons, diagrams and practice questions for Maths, History, Geography, Civics and Economics. English and Science are coming soon.</p></div>
+    <section class="tbbanner"><div><div class="eyebrow">Year 7 · Maths, English + Humanities · ${BOOKS().reduce((n, b) => n + b.chapters.length, 0)} chapters</div><h2>Your whole year, in one place</h2>
+      <p class="muted" style="margin:4px 0 0">Lessons, diagrams and practice questions for Maths, English, History, Geography, Civics and Economics. Science is coming soon.</p></div>
       <button class="btn grad" id="tbOpen">Open the textbook</button></section>
   </main>`);
   bindBar();
@@ -502,9 +503,10 @@ function topicPage(t, mode) {
 /* ---------- Textbook ---------- */
 const TB_VIDEO = { n1: "sq", n5: "frac", n6: "ooo", n7: "pct", n8: "neg", a3: "alg" };
 if (window.TB_MATHS) Object.assign(window.TB_MATHS, { key: "maths", short: "Maths", icon: "🧮" });
-const BOOKS = () => [window.TB_MATHS, window.TB_HUM].filter(Boolean);
+const BOOKS = () => [window.TB_MATHS, window.TB_ENG, window.TB_HUM].filter(Boolean);
 const BOOK_INTRO = {
   maths: n => `${n} chapters covering every Level 7 maths content description. Each one has a lesson and 8 practice questions.`,
+  eng: n => `${n} chapters across Language, Literature and Literacy, covering the Level 7 English curriculum. Each one has a lesson and 8 practice questions.`,
   hum: n => `${n} chapters across History, Geography, Civics and Citizenship, and Economics and Business. Victoria teaches Humanities as Levels 7 and 8 together, so this book focuses on the Year 7 topics.`
 };
 async function renderTextbook(key) {
@@ -512,7 +514,7 @@ async function renderTextbook(key) {
   if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">Make sure the textbook files are in the same folder as index.html.</p></div></main>`); bindBar(); return; }
   view(`${bar()}<main class="wrap narrow">
     <div class="pagehd"><div><div class="eyebrow">📚 Cltch Textbook · Victorian Curriculum 2.0</div><h1>${esc(TB.title)}</h1></div><button class="btn ghost sm" id="tbBack">All games</button></div>
-    <div class="yearchips">${books.map(b => `<button data-book="${b.key}" class="${b.key === TB.key ? "on" : ""}">${b.icon} ${esc(b.short)}</button>`).join("")}<button disabled>📝 English · soon</button><button disabled>🔬 Science · soon</button></div>
+    <div class="yearchips">${books.map(b => `<button data-book="${b.key}" class="${b.key === TB.key ? "on" : ""}">${b.icon} ${esc(b.short)}</button>`).join("")}<button disabled>🔬 Science · soon</button></div>
     <p class="muted" style="margin:0">${(BOOK_INTRO[TB.key] || (n => n + " chapters."))(TB.chapters.length)}</p>
     ${TB.units.map(u => `<div class="sechd"><h2>${esc(u.name)}</h2><span class="muted">${u.chapters.length} chapter${u.chapters.length > 1 ? "s" : ""}</span></div>
       <div class="card" style="padding:0;overflow:hidden;margin-top:12px">${u.chapters.map(c => `<button class="chrow" data-ch="${c.id}"><span class="chnum">${c.num}</span><span class="chi">${c.icon}</span><span class="cht"><b>${esc(c.title)}</b><small>${esc(c.code)}</small></span><span id="chs-${c.id}"></span></button>`).join("")}</div>`).join("")}
