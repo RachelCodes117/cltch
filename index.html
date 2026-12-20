@@ -169,26 +169,41 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.
 .wbfab{position:fixed;right:18px;bottom:18px;width:58px;height:58px;border-radius:50%;border:0;background:var(--grad);font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:15}
 .wb{position:fixed;inset:0;background:rgba(16,48,28,.55);z-index:30;display:grid;place-items:center;padding:16px}
 .wb[hidden],.wbfab[hidden]{display:none}
-.wbpanel{background:#fff;border-radius:var(--r);width:min(1000px,100%);height:min(720px,100%);display:flex;flex-direction:column;overflow:hidden}
-.wbbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.pen{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.wbpanel{background:#fff;border-radius:var(--r);width:min(1000px,100%);height:min(720px,100%);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.wbbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.wbbar::-webkit-scrollbar{display:none}
+.wbgrp{display:flex;align-items:center;gap:6px;flex:none}
+.wbsep{width:1px;height:26px;background:var(--line);flex:none}
+.wbtitle{font-family:var(--display);font-size:18px;flex:none;margin-right:4px}
+.wbspacer{flex:1}
+.pen{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);flex:none;padding:0}
 .pen.on{box-shadow:0 0 0 3px var(--accent)}
-.wbtool{border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 10px;font-weight:700;font-size:13px}
+.wbpick{position:relative;width:28px;height:28px;border-radius:50%;flex:none;background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);box-shadow:0 0 0 2px var(--line);border:3px solid #fff;overflow:hidden;cursor:pointer}
+.wbpick.on{box-shadow:0 0 0 3px var(--accent)}
+.wbpick input{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);opacity:0;cursor:pointer;border:0;padding:0}
+.wbsize{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);display:grid;place-items:center;flex:none;padding:0}
+.wbsize i{display:block;border-radius:50%;background:var(--ink)}
+.wbsize.on{border-color:var(--accent);background:var(--accent-soft)}
+.wbtool{border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 10px;font-weight:700;font-size:13px;flex:none;white-space:nowrap;min-height:32px}
 .wbtool.on{border-color:var(--accent);background:var(--accent-soft)}
+.wbtool:disabled{opacity:.4;cursor:default}
+.wbtool.warn{border-color:#DC2626;background:#FEE2E2;color:#B91C1C}
 .wb.mini{inset:auto;right:16px;bottom:16px;background:none;padding:0;display:block;width:340px;max-width:calc(100vw - 32px)}
-.wb.mini .wbpanel{width:100%;height:auto;position:relative;box-shadow:0 12px 32px rgba(0,0,0,.3);border:2px solid var(--accent)}
-.wb.mini .wbbar{padding:6px 8px;gap:6px;justify-content:flex-start}.wb.mini .wbbar .row{gap:6px}
-.wb.mini .wbtitle,.wb.mini #wbClear{display:none}
-.wb.mini .pen{width:22px;height:22px;border-width:2px}
-.wb.mini .wbtool{padding:4px 8px}
+.wb.mini .wbpanel{width:100%;height:auto;box-shadow:0 12px 32px rgba(0,0,0,.3);border:2px solid var(--accent)}
+.wb.mini .wbbar{padding:6px 8px 6px 30px;gap:6px;flex-wrap:wrap;overflow:visible;row-gap:6px}.wb.mini .wbgrp:last-child{margin-left:auto}
+.wb.mini .wbtitle,.wb.mini .wbfull,.wb.mini .wbsep{display:none}
+.wb.mini .pen,.wb.mini .wbpick{width:22px;height:22px;border-width:2px}
+.wb.mini .wbtool{padding:4px 8px;min-height:28px}
+.wb.mini .wbsize{width:28px;height:28px}
 .wbclip{flex:1;min-height:0;display:flex;flex-direction:column}
 .wb.mini .wbclip{flex:none;overflow:hidden;display:block}
 .wb.mini #wbc{flex:none}
 .wbgrip{display:none}
 .wb.mini .wbgrip{display:block;position:absolute;left:0;top:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none;z-index:2;background:linear-gradient(135deg,var(--accent) 0 50%,transparent 50%);border-top-left-radius:var(--r)}
 .wb.mini .wbgrip::after{content:"";position:absolute;left:4px;top:4px;width:9px;height:9px;border-left:2px solid #fff;border-top:2px solid #fff}
-.wb.mini .wbbar{padding-left:30px}
-#wbc{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:crosshair;background-color:#fff;background-image:linear-gradient(#EEF3EA 1px,transparent 1px),linear-gradient(90deg,#EEF3EA 1px,transparent 1px);background-size:28px 28px}
+.wbtxt{margin-left:4px}.wbshort{display:none}
+@media (max-width:640px){.wb:not(.mini) .wbbar{flex-wrap:wrap;overflow:visible;row-gap:8px}.wb:not(.mini) .wbsep,.wb:not(.mini) .wbspacer{display:none}.wb:not(.mini) .wbgrp:last-child{margin-left:auto}.wb:not(.mini){padding:0}.wb:not(.mini) .wbpanel{width:100%;height:100%;border-radius:0}.wbtxt{display:none}.wbshort{display:inline}.wb:not(.mini) .wbtitle{display:none}.wbtool{padding:5px 9px;font-size:15px;min-height:36px}.pen,.wbpick{width:30px;height:30px}.wbsize{width:36px;height:36px}}
+#wbc{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:crosshair;background-color:#fff;background-image:linear-gradient(#EEF3EA 1px,transparent 1px),linear-gradient(90deg,#EEF3EA 1px,transparent 1px);background-size:28px 28px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* leaderboard */
 .lbrow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
@@ -228,17 +243,34 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button class="wbfab" id="wbFab" hidden aria-label="Open whiteboard" title="Whiteboard">✏️</button>
 <div class="wb" id="wb" hidden role="dialog" aria-label="Whiteboard"><div class="wbpanel">
-  <div class="wbbar"><b class="wbtitle" style="font-family:var(--display);font-size:18px">✏️ Whiteboard</b>
-    <div class="row">
-      <button class="pen on" data-pen="#10301C" style="background:#10301C" aria-label="Black pen"></button>
-      <button class="pen" data-pen="#2563EB" style="background:#2563EB" aria-label="Blue pen"></button>
-      <button class="pen" data-pen="#DC2626" style="background:#DC2626" aria-label="Red pen"></button>
-      <button class="pen" data-pen="#16A34A" style="background:#16A34A" aria-label="Green pen"></button>
-      <button class="wbtool" id="wbErase">🧽 Eraser</button>
-      <button class="wbtool" id="wbClear">🗑️ Clear</button>
+  <div class="wbbar">
+    <b class="wbtitle">✏️ Whiteboard</b>
+    <div class="wbgrp">
+      <button class="pen on" data-pen="#10301C" style="background:#10301C" aria-label="Black pen" title="Black"></button>
+      <button class="pen" data-pen="#2563EB" style="background:#2563EB" aria-label="Blue pen" title="Blue"></button>
+      <button class="pen" data-pen="#DC2626" style="background:#DC2626" aria-label="Red pen" title="Red"></button>
+      <button class="pen wbfull" data-pen="#16A34A" style="background:#16A34A" aria-label="Green pen" title="Green"></button>
+      <label class="wbpick" id="wbPick" title="Pick any colour"><input type="color" id="wbColor" value="#9333EA" aria-label="Pick any colour"></label>
+    </div>
+    <span class="wbsep"></span>
+    <div class="wbgrp" role="group" aria-label="Brush size">
+      <button class="wbsize" data-size="0" aria-label="Thin" title="Thin"><i style="width:4px;height:4px"></i></button>
+      <button class="wbsize on" data-size="1" aria-label="Medium" title="Medium"><i style="width:8px;height:8px"></i></button>
+      <button class="wbsize" data-size="2" aria-label="Thick" title="Thick"><i style="width:14px;height:14px"></i></button>
+    </div>
+    <span class="wbsep"></span>
+    <div class="wbgrp">
+      <button class="wbtool" id="wbErase" aria-label="Eraser" title="Eraser">🧽<span class="wbtxt">Eraser</span></button>
+      <button class="wbtool" id="wbUndo" aria-label="Undo" title="Undo (Ctrl/Cmd + Z)" disabled>↶<span class="wbtxt">Undo</span></button>
+      <button class="wbtool wbfull" id="wbSave" aria-label="Save as picture" title="Save as picture">💾<span class="wbtxt">Save</span></button>
+      <button class="wbtool wbfull" id="wbClear" aria-label="Clear" title="Clear">🗑️<span class="wbtxt">Clear</span></button>
+    </div>
+    <span class="wbspacer"></span>
+    <div class="wbgrp">
       <button class="wbtool" id="wbMin" title="Shrink to a corner" aria-label="Shrink whiteboard">⤡</button>
       <button class="btn sm" id="wbClose">Done</button>
-    </div></div>
+    </div>
+  </div>
   <div class="wbclip" id="wbClip"><canvas id="wbc"></canvas></div><div class="wbgrip" id="wbGrip" title="Drag to resize"></div>
 </div></div>
 
@@ -941,16 +973,34 @@ function renderDaily() {
 }
 
 /* ---------- Whiteboard ---------- */
-const WB = { ctx: null, color: "#10301C", eraser: false, down: false, last: null, s: 1, mini: false, w: 340, h: 240 };
+// Strokes are kept as data (in canvas pixels) so they can be undone and redrawn.
+const WB_SIZES = [[2, 12], [4, 26], [9, 48]]; // [pen, eraser] widths in screen px
+const WB = { ctx: null, color: "#10301C", eraser: false, size: 1, down: false, cur: null, s: 1, mini: false, w: 340, h: 240, strokes: [], clearArm: null };
+function wbDrawStroke(x, st) {
+  x.save(); x.globalCompositeOperation = st.er ? "destination-out" : "source-over";
+  x.strokeStyle = st.c; x.fillStyle = st.c; x.lineWidth = st.w; x.lineCap = "round"; x.lineJoin = "round";
+  const p = st.p;
+  if (p.length === 1) { x.beginPath(); x.arc(p[0][0], p[0][1], st.w / 2, 0, Math.PI * 2); x.fill(); x.restore(); return; }
+  x.beginPath(); x.moveTo(p[0][0], p[0][1]);
+  for (let i = 1; i < p.length - 1; i++) { const mx = (p[i][0] + p[i + 1][0]) / 2, my = (p[i][1] + p[i + 1][1]) / 2; x.quadraticCurveTo(p[i][0], p[i][1], mx, my); }
+  x.lineTo(p[p.length - 1][0], p[p.length - 1][1]); x.stroke(); x.restore();
+}
+function wbRedraw() {
+  const c = $("#wbc"), x = WB.ctx; if (!x) return;
+  x.clearRect(0, 0, c.width, c.height);
+  let start = 0; WB.strokes.forEach((st, i) => { if (st.clear) start = i + 1; });
+  for (let i = start; i < WB.strokes.length; i++) wbDrawStroke(x, WB.strokes[i]);
+}
+function wbUpdateButtons() {
+  $("#wbUndo").disabled = !WB.strokes.length;
+}
 function wbResize() {
   if (WB.mini) return;
   const c = $("#wbc"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
   if (!w || !h || (c.width === w && c.height === h && WB.ctx)) return;
-  let snap = null;
-  if (c.width && c.height && WB.ctx) { snap = document.createElement("canvas"); snap.width = c.width; snap.height = c.height; snap.getContext("2d").drawImage(c, 0, 0); }
-  c.width = w; c.height = h; WB.ctx = c.getContext("2d");
-  if (snap) WB.ctx.drawImage(snap, 0, 0);
+  // strokes are stored as data, so resizing just redraws them (nothing is lost)
+  c.width = w; c.height = h; WB.ctx = c.getContext("2d"); wbRedraw();
 }
 function wbFitMini() {
   const c = $("#wbc"), wb = $("#wb"); if (!c.width || !c.height) return;
@@ -968,35 +1018,71 @@ function setMini(on) {
   if (on) wbFitMini(); else { document.body.style.paddingBottom = ""; wb.style.width = ""; c.style.height = ""; $("#wbClip").style.height = ""; requestAnimationFrame(wbResize); }
 }
 function openWB() { $("#wb").hidden = false; if (WB.mini) wbFitMini(); else requestAnimationFrame(wbResize); }
-function closeWB() { $("#wb").hidden = true; document.body.style.paddingBottom = ""; }
+function closeWB() { $("#wb").hidden = true; document.body.style.paddingBottom = ""; wbDisarmClear(); }
+function wbUndo() { if (!WB.strokes.length) return; WB.strokes.pop(); wbRedraw(); wbUpdateButtons(); }
+function wbDisarmClear() { clearTimeout(WB.clearArm); WB.clearArm = null; const b = $("#wbClear"); b.classList.remove("warn"); b.innerHTML = '🗑️<span class="wbtxt">Clear</span>'; }
+function wbClear() {
+  const b = $("#wbClear");
+  if (!WB.clearArm) { b.classList.add("warn"); b.innerHTML = '<span class="wbtxt">Tap again to clear</span><span class="wbshort">Sure?</span>'; WB.clearArm = setTimeout(wbDisarmClear, 3000); return; }
+  wbDisarmClear();
+  if (WB.strokes.length && !WB.strokes[WB.strokes.length - 1].clear) { WB.strokes.push({ clear: true }); wbRedraw(); wbUpdateButtons(); toast("Cleared. Press Undo to bring it back"); }
+}
+function wbSave() {
+  const c = $("#wbc"); if (!WB.ctx) return;
+  const o = document.createElement("canvas"); o.width = c.width; o.height = c.height;
+  const x = o.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0);
+  const dt = new Date(), name = `cltch-whiteboard-${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}.png`;
+  o.toBlob(blob => {
+    if (!blob) return toast("Couldn't save the picture");
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000); toast("Saved as a picture ✓");
+  }, "image/png");
+}
 (function initWB() {
   const c = $("#wbc");
   const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
-  const stroke = (a, b) => {
-    const x = WB.ctx, d = WB.s;
-    x.globalCompositeOperation = WB.eraser ? "destination-out" : "source-over";
-    x.strokeStyle = WB.color; x.lineWidth = (WB.eraser ? 26 : 3) * d; x.lineCap = "round"; x.lineJoin = "round";
-    x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0] + .01, b[1]); x.stroke();
-  };
-  c.addEventListener("pointerdown", e => { if (!WB.ctx) wbResize(); c.setPointerCapture(e.pointerId); WB.s = c.width / (c.getBoundingClientRect().width || 1); WB.down = true; WB.last = pt(e); stroke(WB.last, WB.last); });
-  c.addEventListener("pointermove", e => { if (!WB.down) return; const p = pt(e); stroke(WB.last, p); WB.last = p; });
-  ["pointerup", "pointercancel"].forEach(ev => c.addEventListener(ev, () => { WB.down = false; }));
-  document.querySelectorAll("[data-pen]").forEach(b => b.onclick = () => {
-    WB.color = b.dataset.pen; WB.eraser = false; $("#wbErase").classList.remove("on");
-    document.querySelectorAll("[data-pen]").forEach(x => x.classList.toggle("on", x === b));
+  const seg = (st, a, b) => { const x = WB.ctx; x.save(); x.globalCompositeOperation = st.er ? "destination-out" : "source-over"; x.strokeStyle = st.c; x.lineWidth = st.w; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0] + .01, b[1]); x.stroke(); x.restore(); };
+  c.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (WB.down) return; // ignore a second finger
+    if (!WB.ctx) wbResize();
+    e.preventDefault(); c.setPointerCapture(e.pointerId); wbDisarmClear();
+    WB.s = c.width / (c.getBoundingClientRect().width || 1);
+    const [pw, ew] = WB_SIZES[WB.size];
+    WB.cur = { c: WB.color, er: WB.eraser, w: (WB.eraser ? ew : pw) * WB.s, p: [pt(e)], id: e.pointerId };
+    WB.down = true; seg(WB.cur, WB.cur.p[0], WB.cur.p[0]);
   });
+  c.addEventListener("pointermove", e => {
+    if (!WB.down || e.pointerId !== WB.cur.id) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of (evs.length ? evs : [e])) { const p = pt(ev), last = WB.cur.p[WB.cur.p.length - 1]; if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.8) continue; seg(WB.cur, last, p); WB.cur.p.push(p); }
+  });
+  const end = e => { if (!WB.down || (e && e.pointerId !== WB.cur.id)) return; WB.down = false; WB.strokes.push(WB.cur); WB.cur = null; if (WB.strokes.length > 600) WB.strokes.splice(0, WB.strokes.length - 600); wbRedraw(); wbUpdateButtons(); };
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => c.addEventListener(ev, end));
+  c.addEventListener("contextmenu", e => e.preventDefault());
+  const pickPen = (color, btn) => { WB.color = color; WB.eraser = false; $("#wbErase").classList.remove("on"); document.querySelectorAll("[data-pen]").forEach(x => x.classList.toggle("on", x === btn)); $("#wbPick").classList.toggle("on", !btn); };
+  document.querySelectorAll("[data-pen]").forEach(b => b.onclick = () => pickPen(b.dataset.pen, b));
+  const col = $("#wbColor"); col.addEventListener("input", () => pickPen(col.value, null)); col.addEventListener("click", () => pickPen(col.value, null));
+  document.querySelectorAll("[data-size]").forEach(b => b.onclick = () => { WB.size = +b.dataset.size; document.querySelectorAll("[data-size]").forEach(x => x.classList.toggle("on", x === b)); });
   $("#wbErase").onclick = () => { WB.eraser = !WB.eraser; $("#wbErase").classList.toggle("on", WB.eraser); };
-  $("#wbClear").onclick = () => { if (WB.ctx) WB.ctx.clearRect(0, 0, c.width, c.height); };
+  $("#wbUndo").onclick = wbUndo;
+  $("#wbSave").onclick = wbSave;
+  $("#wbClear").onclick = wbClear;
   $("#wbClose").onclick = closeWB;
   $("#wbMin").onclick = () => setMini(!WB.mini);
+  $("#wbFab").onclick = openWB;
   const grip = $("#wbGrip"); let g0 = null;
   grip.addEventListener("pointerdown", e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); g0 = { x: e.clientX, y: e.clientY, w: $("#wb").getBoundingClientRect().width, h: $("#wbClip").getBoundingClientRect().height }; });
   grip.addEventListener("pointermove", e => { if (!g0) return; WB.w = g0.w + (g0.x - e.clientX); WB.h = g0.h + (g0.y - e.clientY); wbFitMini(); });
   ["pointerup", "pointercancel"].forEach(ev => grip.addEventListener(ev, () => { if (g0) { g0 = null; try { localStorage.setItem("cltch-wb-size", Math.round(WB.w) + "x" + Math.round(WB.h)); } catch (_) {} } }));
   try { const [sw, sh] = (localStorage.getItem("cltch-wb-size") || "").split("x").map(Number); if (sw > 0) WB.w = sw; if (sh > 0) WB.h = sh; } catch (_) {}
-  $("#wbFab").onclick = openWB;
   $("#wb").addEventListener("click", e => { if (e.target.id === "wb") closeWB(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#wb").hidden) closeWB(); });
+  document.addEventListener("keydown", e => {
+    if ($("#wb").hidden) return;
+    if (e.key === "Escape") closeWB();
+    else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) { e.preventDefault(); wbUndo(); }
+  });
   window.addEventListener("resize", () => { if (!$("#wb").hidden) { if (WB.mini) wbFitMini(); else wbResize(); } });
 })();
 
