@@ -175,6 +175,19 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.
 .pen.on{box-shadow:0 0 0 3px var(--accent)}
 .wbtool{border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 10px;font-weight:700;font-size:13px}
 .wbtool.on{border-color:var(--accent);background:var(--accent-soft)}
+.wb.mini{inset:auto;right:16px;bottom:16px;background:none;padding:0;display:block;width:340px;max-width:calc(100vw - 32px)}
+.wb.mini .wbpanel{width:100%;height:auto;position:relative;box-shadow:0 12px 32px rgba(0,0,0,.3);border:2px solid var(--accent)}
+.wb.mini .wbbar{padding:6px 8px;gap:6px;justify-content:flex-start}.wb.mini .wbbar .row{gap:6px}
+.wb.mini .wbtitle,.wb.mini #wbClear{display:none}
+.wb.mini .pen{width:22px;height:22px;border-width:2px}
+.wb.mini .wbtool{padding:4px 8px}
+.wbclip{flex:1;min-height:0;display:flex;flex-direction:column}
+.wb.mini .wbclip{flex:none;overflow:hidden;display:block}
+.wb.mini #wbc{flex:none}
+.wbgrip{display:none}
+.wb.mini .wbgrip{display:block;position:absolute;left:0;top:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none;z-index:2;background:linear-gradient(135deg,var(--accent) 0 50%,transparent 50%);border-top-left-radius:var(--r)}
+.wb.mini .wbgrip::after{content:"";position:absolute;left:4px;top:4px;width:9px;height:9px;border-left:2px solid #fff;border-top:2px solid #fff}
+.wb.mini .wbbar{padding-left:30px}
 #wbc{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:crosshair;background-color:#fff;background-image:linear-gradient(#EEF3EA 1px,transparent 1px),linear-gradient(90deg,#EEF3EA 1px,transparent 1px);background-size:28px 28px}
 
 /* leaderboard */
@@ -215,7 +228,7 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <button class="wbfab" id="wbFab" hidden aria-label="Open whiteboard" title="Whiteboard">✏️</button>
 <div class="wb" id="wb" hidden role="dialog" aria-label="Whiteboard"><div class="wbpanel">
-  <div class="wbbar"><b style="font-family:var(--display);font-size:18px">✏️ Whiteboard</b>
+  <div class="wbbar"><b class="wbtitle" style="font-family:var(--display);font-size:18px">✏️ Whiteboard</b>
     <div class="row">
       <button class="pen on" data-pen="#10301C" style="background:#10301C" aria-label="Black pen"></button>
       <button class="pen" data-pen="#2563EB" style="background:#2563EB" aria-label="Blue pen"></button>
@@ -223,9 +236,10 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
       <button class="pen" data-pen="#16A34A" style="background:#16A34A" aria-label="Green pen"></button>
       <button class="wbtool" id="wbErase">🧽 Eraser</button>
       <button class="wbtool" id="wbClear">🗑️ Clear</button>
+      <button class="wbtool" id="wbMin" title="Shrink to a corner" aria-label="Shrink whiteboard">⤡</button>
       <button class="btn sm" id="wbClose">Done</button>
     </div></div>
-  <canvas id="wbc"></canvas>
+  <div class="wbclip" id="wbClip"><canvas id="wbc"></canvas></div><div class="wbgrip" id="wbGrip" title="Drag to resize"></div>
 </div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -927,8 +941,9 @@ function renderDaily() {
 }
 
 /* ---------- Whiteboard ---------- */
-const WB = { ctx: null, color: "#10301C", eraser: false, down: false, last: null };
+const WB = { ctx: null, color: "#10301C", eraser: false, down: false, last: null, s: 1, mini: false, w: 340, h: 240 };
 function wbResize() {
+  if (WB.mini) return;
   const c = $("#wbc"), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
   if (!w || !h || (c.width === w && c.height === h && WB.ctx)) return;
@@ -937,18 +952,33 @@ function wbResize() {
   c.width = w; c.height = h; WB.ctx = c.getContext("2d");
   if (snap) WB.ctx.drawImage(snap, 0, 0);
 }
-function openWB() { $("#wb").hidden = false; requestAnimationFrame(wbResize); }
-function closeWB() { $("#wb").hidden = true; }
+function wbFitMini() {
+  const c = $("#wbc"), wb = $("#wb"); if (!c.width || !c.height) return;
+  const ar = c.width / c.height, w = Math.max(200, Math.min(WB.w, 700, window.innerWidth - 32)), ch = (w - 4) / ar;
+  const h = Math.max(110, Math.min(WB.h, ch, window.innerHeight * 0.6));
+  wb.style.width = w + "px"; c.style.height = ch + "px"; $("#wbClip").style.height = h + "px";
+  if (!wb.hidden) document.body.style.paddingBottom = Math.round(wb.getBoundingClientRect().height + 28) + "px";
+}
+function setMini(on) {
+  const wb = $("#wb"), c = $("#wbc");
+  if (on && !WB.ctx) wbResize();
+  WB.mini = on; wb.classList.toggle("mini", on);
+  $("#wbMin").textContent = on ? "⤢" : "⤡"; $("#wbMin").title = on ? "Make it big again" : "Shrink to a corner";
+  $("#wbMin").setAttribute("aria-label", on ? "Expand whiteboard" : "Shrink whiteboard");
+  if (on) wbFitMini(); else { document.body.style.paddingBottom = ""; wb.style.width = ""; c.style.height = ""; $("#wbClip").style.height = ""; requestAnimationFrame(wbResize); }
+}
+function openWB() { $("#wb").hidden = false; if (WB.mini) wbFitMini(); else requestAnimationFrame(wbResize); }
+function closeWB() { $("#wb").hidden = true; document.body.style.paddingBottom = ""; }
 (function initWB() {
   const c = $("#wbc");
-  const pt = e => { const r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1; return [(e.clientX - r.left) * d, (e.clientY - r.top) * d]; };
+  const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
   const stroke = (a, b) => {
-    const x = WB.ctx, d = window.devicePixelRatio || 1;
+    const x = WB.ctx, d = WB.s;
     x.globalCompositeOperation = WB.eraser ? "destination-out" : "source-over";
     x.strokeStyle = WB.color; x.lineWidth = (WB.eraser ? 26 : 3) * d; x.lineCap = "round"; x.lineJoin = "round";
     x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0] + .01, b[1]); x.stroke();
   };
-  c.addEventListener("pointerdown", e => { if (!WB.ctx) wbResize(); c.setPointerCapture(e.pointerId); WB.down = true; WB.last = pt(e); stroke(WB.last, WB.last); });
+  c.addEventListener("pointerdown", e => { if (!WB.ctx) wbResize(); c.setPointerCapture(e.pointerId); WB.s = c.width / (c.getBoundingClientRect().width || 1); WB.down = true; WB.last = pt(e); stroke(WB.last, WB.last); });
   c.addEventListener("pointermove", e => { if (!WB.down) return; const p = pt(e); stroke(WB.last, p); WB.last = p; });
   ["pointerup", "pointercancel"].forEach(ev => c.addEventListener(ev, () => { WB.down = false; }));
   document.querySelectorAll("[data-pen]").forEach(b => b.onclick = () => {
@@ -958,10 +988,16 @@ function closeWB() { $("#wb").hidden = true; }
   $("#wbErase").onclick = () => { WB.eraser = !WB.eraser; $("#wbErase").classList.toggle("on", WB.eraser); };
   $("#wbClear").onclick = () => { if (WB.ctx) WB.ctx.clearRect(0, 0, c.width, c.height); };
   $("#wbClose").onclick = closeWB;
+  $("#wbMin").onclick = () => setMini(!WB.mini);
+  const grip = $("#wbGrip"); let g0 = null;
+  grip.addEventListener("pointerdown", e => { e.preventDefault(); grip.setPointerCapture(e.pointerId); g0 = { x: e.clientX, y: e.clientY, w: $("#wb").getBoundingClientRect().width, h: $("#wbClip").getBoundingClientRect().height }; });
+  grip.addEventListener("pointermove", e => { if (!g0) return; WB.w = g0.w + (g0.x - e.clientX); WB.h = g0.h + (g0.y - e.clientY); wbFitMini(); });
+  ["pointerup", "pointercancel"].forEach(ev => grip.addEventListener(ev, () => { if (g0) { g0 = null; try { localStorage.setItem("cltch-wb-size", Math.round(WB.w) + "x" + Math.round(WB.h)); } catch (_) {} } }));
+  try { const [sw, sh] = (localStorage.getItem("cltch-wb-size") || "").split("x").map(Number); if (sw > 0) WB.w = sw; if (sh > 0) WB.h = sh; } catch (_) {}
   $("#wbFab").onclick = openWB;
   $("#wb").addEventListener("click", e => { if (e.target.id === "wb") closeWB(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#wb").hidden) closeWB(); });
-  window.addEventListener("resize", () => { if (!$("#wb").hidden) wbResize(); });
+  window.addEventListener("resize", () => { if (!$("#wb").hidden) { if (WB.mini) wbFitMini(); else wbResize(); } });
 })();
 
 /* ---------- Profile ---------- */
