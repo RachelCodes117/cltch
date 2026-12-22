@@ -236,6 +236,32 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
   .pagehd h1{font-size:26px}
 }
 @media (prefers-reduced-motion:reduce){.keeper,.ball,.blitzbar i{transition:none}}
+.onb{gap:14px}
+.onbtop{display:flex;justify-content:space-between;align-items:center}
+.onbbar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.onbbar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.onbcard{display:flex;flex-direction:column;gap:14px;padding:24px}
+.onbcard h1{margin:0;font-size:26px}
+.onbcard p{margin:0}
+.onbgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.onbgrid.yrs{grid-template-columns:repeat(3,1fr)}
+.onbgrid.one{grid-template-columns:1fr}
+.onbopt{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:var(--r);padding:14px;min-height:56px;position:relative}
+.onbopt:hover{border-color:var(--accent)}
+.onbopt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.onbopt .oi{font-size:26px;line-height:1}
+.onbopt b{display:block;font-size:16px}
+.onbopt small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.onbopt .tick{margin-left:auto;color:var(--accent);font-weight:800}
+.onbsum{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.onbsum div{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.onbsum div:first-child{border-top:0}
+.onbsum span{color:var(--muted)}
+.onbsum b{text-align:right}
+.hearts{font-size:22px;letter-spacing:2px}
+.foryou{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.gcard.fy{background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+@media (max-width:640px){.onbgrid.yrs{grid-template-columns:repeat(2,1fr)}.onbcard{padding:18px}.onbcard h1{font-size:22px}}
 </style>
 </head>
 <body>
@@ -383,7 +409,7 @@ function renderCheck(em) {
 async function loadHome() {
   view(`<main class="wrap"><p class="muted">Loading…</p></main>`);
   const [p, s, dq] = await Promise.all([
-    sb.from("profiles").select("nickname,year_level,coins,bio,avatar,avatar_bg").eq("id", user.id).maybeSingle(),
+    sb.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     sb.from("game_scores").select("game,score"),
     sb.from("answers").select("correct").eq("source", "daily").gte("created_at", midnightISO()).limit(1)
   ]);
@@ -396,6 +422,7 @@ async function loadHome() {
     if (r.game === "match") { if (best.match == null || r.score < best.match) best.match = r.score; }
     else if (best[r.game] == null || r.score > best[r.game]) best[r.game] = r.score;
   });
+  if (needsSetup()) { renderSetup(0); return; }
   renderHome();
 }
 /* Coins are added by the database (see coins.sql), so the app just reads the new total */
@@ -418,12 +445,18 @@ async function saveGame(game, score, ans, coins) {
 function bar() { return `<header class="bar"><button class="logobtn" id="logo" aria-label="Go to home"><span class="logo sm">cltch</span></button><div class="row"><span class="pill" id="coins">🪙 ${profile.coins}</span><button class="avbtn" id="meBtn" aria-label="Edit profile">${avHTML(profile.avatar, profile.avatar_bg)}</button><button class="btn ghost sm" id="out">Sign out</button></div></header>`; }
 function bindBar() { $("#logo").onclick = () => { stopTimer(); GM = null; renderHome(); }; $("#meBtn").onclick = () => { stopTimer(); GM = null; renderProfile(); }; $("#out").onclick = async () => { stopTimer(); await sb.auth.signOut(); }; }
 function renderHome() {
-  const dq = dailyQ();
+  const dq = dailyQ(), P = prefs(), early = 'style="order:-2"', tbFirst = P.learn_style === "textbook";
+  const fy = [];
+  P.bad_at.slice(0, 2).forEach(k => fy.push(`<button class="gcard fy" data-quiz="${k}"><span class="gi">🎯</span><b style="font-size:17px">Level up: ${SUBJ_NAME(k)}</b><span class="muted" style="font-size:13px">A 10-question ${SUBJ_NAME(k)} quiz from your Year ${YEAR} textbook</span></button>`));
+  if (tbFirst && P.bad_at[0]) fy.push(`<button class="gcard fy" data-fytb="${P.bad_at[0]}"><span class="gi">📚</span><b style="font-size:17px">Read up on ${SUBJ_NAME(P.bad_at[0])}</b><span class="muted" style="font-size:13px">Open your ${SUBJ_NAME(P.bad_at[0])} textbook, one chapter at a time</span></button>`);
+  P.good_at.slice(0, 1).forEach(k => fy.push(`<button class="gcard fy" data-quiz="${k}"><span class="gi">🔥</span><b style="font-size:17px">Show off: ${SUBJ_NAME(k)}</b><span class="muted" style="font-size:13px">Go for a perfect 10/10 in your best subject</span></button>`));
+  if (!tbFirst && P.learn_style) fy.push(`<button class="gcard fy" data-game="survival"><span class="gi">❤️</span><b style="font-size:17px">Try Survival</b><span class="muted" style="font-size:13px">Every subject, 3 lives. How far can you go?</span></button>`);
   view(`${bar()}<main class="wrap">
-    <div class="pagehd"><div><div class="eyebrow">Year ${YEAR} mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><div class="row"><button class="btn ghost" id="tbBtn">📚 Textbook</button><button class="btn ghost" id="prBtn">📈 My progress</button><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div></div>
-    <div class="yearchips"><button data-year="7" class="${YEAR === 7 ? "on" : ""}">Year 7</button><button data-year="8" class="${YEAR === 8 ? "on" : ""}">Year 8</button><button data-year="9" class="${YEAR === 9 ? "on" : ""}">Year 9</button><button data-year="10" class="${YEAR === 10 ? "on" : ""}">Year 10</button><button data-year="11" class="${YEAR === 11 ? "on" : ""}">Year 11</button><button data-year="12" class="${YEAR === 12 ? "on" : ""}">Year 12</button></div>
+    <div class="pagehd" ${early}><div><div class="eyebrow">Year ${YEAR} mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><div class="row"><button class="btn ghost" id="tbBtn">📚 Textbook</button><button class="btn ghost" id="prBtn">📈 My progress</button><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div></div>
+    <div class="yearchips" ${early}><button data-year="7" class="${YEAR === 7 ? "on" : ""}">Year 7</button><button data-year="8" class="${YEAR === 8 ? "on" : ""}">Year 8</button><button data-year="9" class="${YEAR === 9 ? "on" : ""}">Year 9</button><button data-year="10" class="${YEAR === 10 ? "on" : ""}">Year 10</button><button data-year="11" class="${YEAR === 11 ? "on" : ""}">Year 11</button><button data-year="12" class="${YEAR === 12 ? "on" : ""}">Year 12</button></div>
 
-    <section class="daily"><div><div class="eyebrow">🎯 Daily challenge · ${todayKey()}</div>
+    ${fy.length ? `<div class="sechd" ${early}><h2>✨ For you</h2><span class="muted">Picked from your setup</span></div><div class="foryou" ${early}>${fy.join("")}</div>` : ""}
+    <section class="daily" ${early}><div><div class="eyebrow">🎯 Daily challenge · ${todayKey()}</div>
       ${daily ? `<h2>${daily.correct ? "You nailed today's challenge ✅" : "Done for today ✅"}</h2><p>A new question drops at midnight.</p>`
               : `<h2>One question. +10 coins.</h2><p>Today's topic: ${esc(dq.c)}</p>`}</div>
       ${daily ? "" : `<button class="btn grad" id="dPlay">Play today's challenge</button>`}</section>
@@ -433,7 +466,11 @@ function renderHome() {
       <button class="gcard" data-game="penalty"><span class="gi">⚽</span><b>Penalty Shootout</b><span class="muted">Answer a maths question to take your shot. Get it wrong and the keeper saves it.</span><span class="chip good" style="align-self:flex-start">Best: ${best.penalty != null ? best.penalty + "/5" : "–"}</span></button>
       <button class="gcard" data-game="blitz"><span class="gi">⚡</span><b>60-Second Blitz</b><span class="muted">Answer as many as you can. Every 3 in a row boosts your combo, up to ×5.</span><span class="chip good" style="align-self:flex-start">Best: ${best.blitz != null ? best.blitz + " pts" : "–"}</span></button>
       <button class="gcard" data-game="match"><span class="gi">🃏</span><b>Word Match</b><span class="muted">Flip tiles to match each word with its meaning in as few moves as you can.</span><span class="chip good" style="align-self:flex-start">Best: ${best.match != null ? best.match + " moves" : "–"}</span></button>
+      <button class="gcard" data-game="survival"><span class="gi">❤️</span><b>Survival</b><span class="muted">Questions from every subject. You've got 3 lives. One wrong answer costs a heart.</span><span class="chip good" style="align-self:flex-start">Best: ${best.survival != null ? best.survival + " correct" : "–"}</span></button>
     </div>
+
+    <div class="sechd"><h2>🧠 Quizzes</h2><span class="muted">10 questions · up to 15 coins</span></div>
+    <div class="topicgrid">${[...SUBJS.filter(([k]) => quizBooks(k).length), ["mix", "🎲", "Mixed"]].map(([k, i, n]) => `<button class="gcard" data-quiz="${k}"><span class="gi">${i}</span><b style="font-size:17px">${n} quiz</b><span class="muted" style="font-size:13px">${k === "mix" ? "A bit of every subject" : `Year ${YEAR} ${n}`}${P.bad_at.includes(k) ? " · 🎯 level up" : P.good_at.includes(k) ? " · 🔥 your strength" : ""}</span></button>`).join("")}</div>
 
     <div class="sechd"><h2>📖 Quick lessons</h2><span class="muted">Year ${YEAR} maths · 2-minute reads, then practise</span></div>
     <div class="topicgrid">${curTopics().map(t => `<button class="gcard" data-lesson="${t.id}"><span class="gi">${t.icon}</span><b style="font-size:17px">${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.blurb)}</span></button>`).join("")}</div>
@@ -442,8 +479,8 @@ function renderHome() {
     <div class="yearchips" id="vidSubj">${VID_SUBJECTS.map(([k, l]) => `<button data-vsubj="${k}" class="${k === VID_SUBJ ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="topicgrid" id="vidGrid">${vidGridHTML()}</div>
 
-    <div class="sechd"><h2>📚 Textbook</h2><span class="muted">${YEAR >= 12 ? "VCE Units 3 &amp; 4" : YEAR >= 11 ? "VCE Units 1 &amp; 2" : "Victorian Curriculum 2.0"}</span></div>
-    <section class="tbbanner"><div><div class="eyebrow">Year ${YEAR} · Maths, English, Science + Humanities · ${BOOKS(YEAR).reduce((n, b) => n + b.chapters.length, 0)} chapters</div><h2>Your whole year, in one place</h2>
+    <div class="sechd" ${tbFirst ? 'style="order:-1"' : ""}><h2>📚 Textbook</h2><span class="muted">${YEAR >= 12 ? "VCE Units 3 &amp; 4" : YEAR >= 11 ? "VCE Units 1 &amp; 2" : "Victorian Curriculum 2.0"}</span></div>
+    <section class="tbbanner" ${tbFirst ? 'style="order:-1"' : ""}><div><div class="eyebrow">Year ${YEAR} · Maths, English, Science + Humanities · ${BOOKS(YEAR).reduce((n, b) => n + b.chapters.length, 0)} chapters</div><h2>Your whole year, in one place</h2>
       <p class="muted" style="margin:4px 0 0">Lessons, diagrams and practice questions for every core Year ${YEAR} subject: ${YEAR >= 12 ? "Maths Methods, English, Biology, Chemistry, Physics, Legal Studies, Economics and Revolutions" : YEAR >= 11 ? "Maths Methods, English, Biology, Chemistry, Physics, Legal Studies, Economics and Modern History" : "Maths, English, Science, History, Geography, Civics and Economics"}.</p></div>
       <button class="btn grad" id="tbOpen">Open the textbook</button></section>
   </main>`);
@@ -453,7 +490,9 @@ function renderHome() {
   document.querySelectorAll("[data-year]").forEach(b => b.onclick = () => setYear(+b.dataset.year));
   $("#tbBtn").onclick = () => renderTextbook(null, YEAR); $("#tbOpen").onclick = () => renderTextbook(null, YEAR);
   const dp = $("#dPlay"); if (dp) dp.onclick = renderDaily;
-  document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => ({ penalty: startPen, blitz: startBlitz, match: startMatch })[b.dataset.game]());
+  document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => ({ penalty: startPen, blitz: startBlitz, match: startMatch, survival: startSurv })[b.dataset.game]());
+  document.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => startQuiz(b.dataset.quiz));
+  document.querySelectorAll("[data-fytb]").forEach(b => b.onclick = () => { const TB = subjBook(b.dataset.fytb, YEAR); renderTextbook(TB ? TB.key : null, YEAR); });
   document.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => topicPage(topicById(b.dataset.lesson), "lesson"));
   bindVidGrid();
   document.querySelectorAll("[data-vsubj]").forEach(b => b.onclick = () => {
@@ -466,21 +505,166 @@ function endScreen(eyebrow, big, msg, nb, coins, again, game, score, ans) {
   view(`${bar()}<main class="wrap narrow"><div class="card" style="text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;padding:30px">
     <div class="eyebrow">${eyebrow}</div><div class="bigscore">${big}</div><p style="margin:0">${msg}</p>
     ${nb ? `<span class="chip good">🏆 New best!</span>` : ""}<span class="chip good">🪙 +${coins} coins</span><span class="muted" id="saving" style="font-size:13px">Saving…</span>
-    <div class="row" style="justify-content:center"><button class="btn ghost" id="gBack">All games</button><button class="btn ghost" id="gLb" disabled>🏆 Leaderboard</button><button class="btn grad" id="gAgain">Play again</button></div></div></main>`);
+    <div class="row" style="justify-content:center"><button class="btn ghost" id="gBack">All games</button>${LBN[game] ? `<button class="btn ghost" id="gLb" disabled>🏆 Leaderboard</button>` : ""}<button class="btn grad" id="gAgain">Play again</button></div></div></main>`);
   bindBar();
-  $("#gBack").onclick = renderHome; $("#gAgain").onclick = again; $("#gLb").onclick = () => renderLB(game);
+  $("#gBack").onclick = renderHome; $("#gAgain").onclick = again; if ($("#gLb")) $("#gLb").onclick = () => renderLB(game);
   saveGame(game, score, ans, coins).then(ok => { const l = $("#gLb"); if (l) l.disabled = false; const s = $("#saving"); if (s) s.textContent = ok ? "Saved ✓" : "Not saved"; const c = $("#coins"); if (c) c.textContent = "🪙 " + profile.coins; });
 }
 
+/* ---------- Welcome setup (new accounts) ---------- */
+const SUBJS = [["maths", "🧮", "Maths"], ["eng", "📖", "English"], ["sci", "🔬", "Science"], ["hum", "🌏", "Humanities"]];
+const SUBJ_NAME = k => (SUBJS.find(s => s[0] === k) || [k, "", k])[2];
+const SUBJ_ICON = k => (SUBJS.find(s => s[0] === k) || [k, "🧠"])[1];
+const HEARD = [["friend", "👯", "A friend"], ["school", "🏫", "School or a teacher"], ["social", "📱", "TikTok, Instagram or YouTube"], ["search", "🔎", "Searching online"], ["other", "✨", "Somewhere else"]];
+const STYLES = [["games", "🎮", "Games and quizzes", "Learn by playing, earn coins as you go"], ["textbook", "📚", "Textbook learning", "Read the lessons, then practise"], ["both", "⚡", "A mix of both", "A bit of everything"]];
+const setupKey = () => "cltch-setup-" + user.id;
+function localSetup() { try { return JSON.parse(localStorage.getItem(setupKey()) || "null"); } catch (e) { return null; } }
+function prefs() {
+  if (profile.onboarded !== undefined) return { good_at: profile.good_at || [], bad_at: profile.bad_at || [], heard_from: profile.heard_from || "", learn_style: profile.learn_style || "" };
+  return Object.assign({ good_at: [], bad_at: [], heard_from: "", learn_style: "" }, localSetup() || {});
+}
+function needsSetup() {
+  if (profile.onboarded === false) return true;
+  if (profile.onboarded === true) return false;
+  // database not updated yet: only brand-new accounts get the setup
+  if (localSetup()) return false;
+  const made = user.created_at ? new Date(user.created_at).getTime() : 0;
+  return made && Date.now() - made < 2 * 864e5;
+}
+let SETUP = null;
+function renderSetup(step) {
+  if (step === 0 || !SETUP) { const p = prefs(); SETUP = { year: YEAR, good_at: [...p.good_at], bad_at: [...p.bad_at], heard_from: p.heard_from, learn_style: p.learn_style }; step = 0; }
+  const S = SETUP, TOTAL = 5;
+  const fab = $("#wbFab"); if (fab) fab.hidden = true;
+  const opt = (attr, val, icon, label, on, sub) => `<button type="button" class="onbopt ${on ? "on" : ""}" ${attr}="${val}"><span class="oi">${icon}</span><span><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${on ? '<span class="tick">✓</span>' : ""}</button>`;
+  let body = "", canNext = true;
+  if (step === 0) {
+    body = `<h1>Welcome to Cltch, ${esc(profile.nickname)} 👋</h1><p class="muted">Let's set things up for you. First: what year are you in?</p>
+      <div class="onbgrid yrs">${[7, 8, 9, 10, 11, 12].map(y => opt("data-sy", y, y >= 11 ? "🎓" : "🎒", "Year " + y, S.year === y, y >= 11 ? "VCE" : "")).join("")}</div>`;
+  } else if (step === 1) {
+    body = `<h1>What are you good at? 💪</h1><p class="muted">Pick as many as you like.</p><div class="onbgrid">${SUBJS.map(([k, i, n]) => opt("data-sg", k, i, n, S.good_at.includes(k))).join("")}</div>`;
+  } else if (step === 2) {
+    body = `<h1>What do you find hard? 🤔</h1><p class="muted">No judgement. We'll help you level these up.</p><div class="onbgrid">${SUBJS.map(([k, i, n]) => opt("data-sb", k, i, n, S.bad_at.includes(k))).join("")}</div>`;
+  } else if (step === 3) {
+    body = `<h1>How did you hear about Cltch? 👀</h1><p class="muted">Just curious.</p><div class="onbgrid one">${HEARD.map(([k, i, n]) => opt("data-sh", k, i, n, S.heard_from === k)).join("")}</div>`;
+    canNext = !!S.heard_from;
+  } else if (step === 4) {
+    body = `<h1>How do you like to learn? 🧠</h1><p class="muted">We'll put your favourite stuff first.</p><div class="onbgrid one">${STYLES.map(([k, i, n, d]) => opt("data-ss", k, i, n, S.learn_style === k, d)).join("")}</div>`;
+    canNext = !!S.learn_style;
+  } else {
+    const list = a => a.length ? a.map(k => SUBJ_ICON(k) + " " + SUBJ_NAME(k)).join(", ") : "Nothing picked";
+    const st = STYLES.find(s => s[0] === S.learn_style);
+    body = `<h1>You're all set 🎉</h1><p class="muted">Here's your Cltch:</p>
+      <div class="onbsum"><div><span>🎒 Year</span><b>Year ${S.year}</b></div><div><span>💪 Good at</span><b>${esc(list(S.good_at))}</b></div><div><span>🎯 Levelling up</span><b>${esc(list(S.bad_at))}</b></div><div><span>${st ? st[1] : "⚡"} Learning style</span><b>${esc(st ? st[2] : "")}</b></div></div>
+      <p class="muted" style="margin:0;font-size:13px">You can change this any time from your profile.</p>`;
+  }
+  view(`<main class="wrap narrow onb"><div class="onbtop"><span class="logo sm">cltch</span><span class="muted" style="font-size:13px">${step < TOTAL ? `Step ${step + 1} of ${TOTAL}` : "Done"}</span></div>
+    <div class="onbbar"><i style="width:${Math.min(100, (step + 1) / (TOTAL + 1) * 100)}%"></i></div>
+    <div class="card onbcard">${body}<div class="err" id="sErr"></div>
+      <div class="row" style="justify-content:space-between">${step > 0 ? `<button class="btn ghost" id="sBack">Back</button>` : "<span></span>"}
+      ${step < TOTAL ? `<button class="btn grad" id="sNext" ${canNext ? "" : "disabled"}>${(step === 1 && !S.good_at.length) || (step === 2 && !S.bad_at.length) ? "Skip" : "Next"}</button>` : `<button class="btn grad" id="sGo">Get started 🚀</button>`}</div></div></main>`);
+  const re = () => renderSetup(step);
+  document.querySelectorAll("[data-sy]").forEach(b => b.onclick = () => { S.year = +b.dataset.sy; renderSetup(1); });
+  const tog = (arr, k) => { const i = arr.indexOf(k); if (i < 0) arr.push(k); else arr.splice(i, 1); };
+  document.querySelectorAll("[data-sg]").forEach(b => b.onclick = () => { tog(S.good_at, b.dataset.sg); re(); });
+  document.querySelectorAll("[data-sb]").forEach(b => b.onclick = () => { tog(S.bad_at, b.dataset.sb); re(); });
+  document.querySelectorAll("[data-sh]").forEach(b => b.onclick = () => { S.heard_from = b.dataset.sh; renderSetup(4); });
+  document.querySelectorAll("[data-ss]").forEach(b => b.onclick = () => { S.learn_style = b.dataset.ss; renderSetup(5); });
+  const bk = $("#sBack"); if (bk) bk.onclick = () => renderSetup(step - 1);
+  const nx = $("#sNext"); if (nx) nx.onclick = () => renderSetup(step + 1);
+  const go = $("#sGo"); if (go) go.onclick = finishSetup;
+}
+async function finishSetup() {
+  const S = SETUP, btn = $("#sGo");
+  btn.disabled = true; btn.textContent = "Saving…";
+  const upd = { year_level: S.year, good_at: S.good_at, bad_at: S.bad_at, heard_from: S.heard_from, learn_style: S.learn_style, onboarded: true };
+  let { error } = await sb.from("profiles").update(upd).eq("id", user.id);
+  if (error) {
+    // onboarding.sql not run yet: keep the answers on this device and save the year
+    console.error(error);
+    try { localStorage.setItem(setupKey(), JSON.stringify({ good_at: S.good_at, bad_at: S.bad_at, heard_from: S.heard_from, learn_style: S.learn_style })); } catch (e) {}
+    await sb.from("profiles").update({ year_level: S.year }).eq("id", user.id);
+    delete upd.good_at; delete upd.bad_at; delete upd.heard_from; delete upd.learn_style; delete upd.onboarded;
+  }
+  Object.assign(profile, upd);
+  YEAR = [8, 9, 10, 11, 12].includes(S.year) ? S.year : 7;
+  SETUP = null;
+  const fab = $("#wbFab"); if (fab) fab.hidden = false;
+  renderHome();
+  toast("Welcome to Cltch 🎉");
+}
+
+/* ---------- Quizzes ---------- */
+const subjKey = b => (b.key || "maths").replace(/(8|9|10|11|12)$/, "");
+function quizBooks(subj) { const bs = BOOKS(YEAR); return subj === "mix" ? bs : bs.filter(b => subjKey(b) === subj); }
+function quizQ(subj, seen) {
+  const bs = quizBooks(subj); let q = null;
+  if (!bs.length) return genQ();
+  for (let t = 0; t < 25; t++) {
+    const b = bs[Math.floor(Math.random() * bs.length)], ch = b.chapters[Math.floor(Math.random() * b.chapters.length)];
+    q = ch.gen(); q.src = SUBJ_ICON(subjKey(b)) + " " + ch.title;
+    if (!seen.has(q.q)) break;
+  }
+  seen.add(q.q); return q;
+}
+const QUIZ_N = 10;
+function startQuiz(subj) { const seen = new Set(); GM = { kind: "quiz", subj, n: 0, right: 0, ans: [], seen, q: quizQ(subj, seen), busy: false }; drawQuiz(); }
+function drawQuiz() {
+  const g = GM, q = g.q, name = g.subj === "mix" ? "Mixed" : SUBJ_NAME(g.subj);
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">${SUBJ_ICON(g.subj)} ${name} quiz · Year ${YEAR}</div><h1>Question ${g.n + 1} of ${QUIZ_N}</h1></div><div class="row"><span class="chip good">✓ ${g.right}</span><button class="btn ghost sm" id="gQuit">Quit</button></div></div>
+    <div class="blitzbar"><i style="width:${g.n / QUIZ_N * 100}%"></i></div>
+    <div class="qcard"><span class="chip" style="align-self:flex-start">${esc(q.src || "")}</span><div class="qtext">${esc(q.q)}</div>${q.fig ? `<div class="qfig">${q.fig}</div>` : ""}${optsHTML(q, "data-qz")}<div id="qw"></div></div></main>`);
+  bindBar(); $("#gQuit").onclick = () => { GM = null; renderHome(); };
+  document.querySelectorAll("[data-qz]").forEach(btn => btn.onclick = () => {
+    if (g.busy) return; g.busy = true;
+    const p = +btn.dataset.qz, ok = p === q.a;
+    document.querySelectorAll("[data-qz]").forEach(x => { x.disabled = true; const i = +x.dataset.qz; if (i === q.a) x.classList.add("right"); else if (i === p) x.classList.add("wrong"); });
+    if (ok) g.right++; g.ans.push({ c: q.c, ok }); g.n++;
+    $("#qw").innerHTML = `<div class="why"><b>${ok ? "✓ Correct." : "✗ Not quite."}</b> ${esc(q.w)}</div><div class="row end" style="margin-top:10px"><button class="btn" id="qNext">${g.n < QUIZ_N ? "Next question" : "See score"}</button></div>`;
+    $("#qNext").onclick = () => { if (g.n < QUIZ_N) { g.q = quizQ(g.subj, g.seen); g.busy = false; drawQuiz(); } else endQuiz(); };
+  });
+}
+function endQuiz() {
+  const g = GM, r = g.right, nb = best.quiz == null || r > best.quiz, subj = g.subj;
+  if (nb) best.quiz = r;
+  endScreen("Quiz done", r + "/" + QUIZ_N, r === QUIZ_N ? "Perfect score! 🏆" : r >= 7 ? "Great work 🔥" : r >= 5 ? "Solid. Keep going 💪" : "Every quiz makes you sharper. Try again 🙌", nb, r + (r === QUIZ_N ? 5 : 0), () => startQuiz(subj), "quiz", r, g.ans);
+}
+
+/* ---------- Survival ---------- */
+function startSurv() { const seen = new Set(); GM = { kind: "surv", lives: 3, score: 0, ans: [], seen, q: quizQ("mix", seen), busy: false }; drawSurv(); }
+function drawSurv() {
+  const g = GM, q = g.q;
+  view(`${bar()}<main class="wrap narrow">
+    <div class="pagehd"><div><div class="eyebrow">🔥 Survival · Year ${YEAR} · every subject</div><h1>${g.score} correct</h1></div><div class="row"><span class="hearts" aria-label="${g.lives} lives left">${[0, 1, 2].map(i => i < g.lives ? "❤️" : "🖤").join("")}</span><button class="btn ghost sm" id="gQuit">Quit</button></div></div>
+    <div class="qcard"><span class="chip" style="align-self:flex-start">${esc(q.src || "")}</span><div class="qtext">${esc(q.q)}</div>${q.fig ? `<div class="qfig">${q.fig}</div>` : ""}${optsHTML(q, "data-sv")}<div id="sw"></div></div></main>`);
+  bindBar(); $("#gQuit").onclick = () => { GM = null; renderHome(); };
+  document.querySelectorAll("[data-sv]").forEach(btn => btn.onclick = () => {
+    if (g.busy) return; g.busy = true;
+    const p = +btn.dataset.sv, ok = p === q.a;
+    document.querySelectorAll("[data-sv]").forEach(x => { x.disabled = true; const i = +x.dataset.sv; if (i === q.a) x.classList.add("right"); else if (i === p) x.classList.add("wrong"); });
+    if (ok) g.score++; else g.lives--;
+    g.ans.push({ c: q.c, ok });
+    const over = g.lives <= 0;
+    $("#sw").innerHTML = `<div class="why"><b>${ok ? "✓ Correct." : over ? "💀 Out of lives." : `✗ Lost a life. ${g.lives} left.`}</b> ${esc(q.w)}</div><div class="row end" style="margin-top:10px"><button class="btn" id="sNx">${over ? "See result" : "Next question"}</button></div>`;
+    $("#sNx").onclick = () => { if (over) endSurv(); else { g.q = quizQ("mix", g.seen); g.busy = false; drawSurv(); } };
+  });
+}
+function endSurv() {
+  const g = GM, nb = best.survival == null || g.score > best.survival;
+  if (nb) best.survival = g.score;
+  endScreen("Game over", g.score + " correct", g.score >= 20 ? "Unstoppable 🔥🔥🔥" : g.score >= 10 ? "That's a serious run 💪" : "Can you survive longer next time? 😤", nb, Math.min(25, g.score), startSurv, "survival", g.score, g.ans);
+}
+
 /* ---------- Leaderboard ---------- */
-const LBN = { penalty: ["⚽ Penalty", "/5"], blitz: ["⚡ Blitz", " pts"], match: ["🃏 Match", " moves"] };
+const LBN = { penalty: ["⚽ Penalty", "/5"], blitz: ["⚡ Blitz", " pts"], survival: ["🔥 Survival", " correct"], match: ["🃏 Match", " moves"] };
 let lbGame = "penalty";
 async function renderLB(game) {
   if (game) lbGame = game;
   const g = lbGame, medal = ["🥇", "🥈", "🥉"];
   view(`${bar()}<main class="wrap narrow">
     <div class="pagehd"><div><div class="eyebrow">Top 10 · all time</div><h1>🏆 Leaderboard</h1></div><button class="btn ghost sm" id="lbBack">All games</button></div>
-    <div class="tabs" style="grid-template-columns:repeat(3,1fr)">${Object.keys(LBN).map(k => `<button type="button" data-lb="${k}" class="${k === g ? "on" : ""}">${LBN[k][0]}</button>`).join("")}</div>
+    <div class="tabs" style="grid-template-columns:repeat(${Object.keys(LBN).length},1fr)">${Object.keys(LBN).map(k => `<button type="button" data-lb="${k}" class="${k === g ? "on" : ""}">${LBN[k][0]}</button>`).join("")}</div>
     <div class="card" style="padding:0;overflow:hidden" id="lbList"><p class="muted" style="padding:16px;margin:0">Loading…</p></div>
     ${g === "match" ? `<p class="muted" style="margin:0;font-size:13px">Fewest moves wins.</p>` : ""}</main>`);
   bindBar();
@@ -1196,9 +1380,13 @@ function renderProfile() {
       <div><div class="eyebrow" style="margin-bottom:8px">Colour</div><div class="row">${AV_BGS.map(c => `<button type="button" class="swatch" data-bg="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join("")}</div></div>
       <div class="err" id="pErr"></div>
       <div class="row end"><button class="btn grad" id="pSave">Save profile</button></div>
-    </div></main>`);
+    </div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="eyebrow">Your learning setup</div>
+      <p class="muted" style="margin:0">${(() => { const P = prefs(), st = STYLES.find(x => x[0] === P.learn_style); return `Good at: ${P.good_at.length ? P.good_at.map(SUBJ_NAME).join(", ") : "–"} · Levelling up: ${P.bad_at.length ? P.bad_at.map(SUBJ_NAME).join(", ") : "–"} · Style: ${st ? st[2] : "–"}`; })()}</p>
+      <div class="row end"><button class="btn ghost" id="pSetup">Redo my setup ✨</button></div></div></main>`);
   bindBar();
   $("#pBack").onclick = renderHome;
+  $("#pSetup").onclick = () => renderSetup(0);
   $("#pNick").value = d.nickname; $("#pBioIn").value = d.bio;
   const paint = () => {
     $("#pPrev").innerHTML = avHTML(d.avatar, d.avatar_bg, "lg");
