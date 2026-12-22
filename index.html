@@ -291,6 +291,10 @@ textarea:focus-visible{outline:3px solid #FACC15;outline-offset:2px}
 <script src="year11/textbook-english11.js"></script>
 <script src="year11/textbook-science11.js"></script>
 <script src="year11/textbook-humanities11.js"></script>
+<script src="year12/textbook-maths12.js"></script>
+<script src="year12/textbook-english12.js"></script>
+<script src="year12/textbook-science12.js"></script>
+<script src="year12/textbook-humanities12.js"></script>
 <script src="year7/textbook-humanities.js"></script>
 <script src="year7/textbook-english.js"></script>
 <script src="year7/textbook-science.js"></script>
@@ -386,7 +390,7 @@ async function loadHome() {
   daily = dq.data && dq.data.length ? { correct: dq.data[0].correct } : false;
   if (p.error) { view(`<main class="wrap"><div class="card"><h2>Couldn't load your profile</h2><p class="muted">${esc(p.error.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div></main>`); return; }
   profile = Object.assign({ bio: "", avatar: AVATARS[0], avatar_bg: AV_BGS[0] }, p.data || { nickname: (user.user_metadata && user.user_metadata.nickname) || "Student", year_level: 7, coins: 0 });
-  YEAR = [8, 9, 10, 11].includes(profile.year_level) ? profile.year_level : 7;
+  YEAR = [8, 9, 10, 11, 12].includes(profile.year_level) ? profile.year_level : 7;
   best = {};
   (s.data || []).forEach(r => {
     if (r.game === "match") { if (best.match == null || r.score < best.match) best.match = r.score; }
@@ -417,7 +421,7 @@ function renderHome() {
   const dq = dailyQ();
   view(`${bar()}<main class="wrap">
     <div class="pagehd"><div><div class="eyebrow">Year ${YEAR} mode</div><h1>Hey ${esc(profile.nickname)} 👋</h1><p class="muted" style="margin:6px 0 0">Pick a game. Every right answer makes you sharper.</p></div><div class="row"><button class="btn ghost" id="tbBtn">📚 Textbook</button><button class="btn ghost" id="prBtn">📈 My progress</button><button class="btn grad" id="lbBtn">🏆 Leaderboard</button></div></div>
-    <div class="yearchips"><button data-year="7" class="${YEAR === 7 ? "on" : ""}">Year 7</button><button data-year="8" class="${YEAR === 8 ? "on" : ""}">Year 8</button><button data-year="9" class="${YEAR === 9 ? "on" : ""}">Year 9</button><button data-year="10" class="${YEAR === 10 ? "on" : ""}">Year 10</button><button data-year="11" class="${YEAR === 11 ? "on" : ""}">Year 11</button></div>
+    <div class="yearchips"><button data-year="7" class="${YEAR === 7 ? "on" : ""}">Year 7</button><button data-year="8" class="${YEAR === 8 ? "on" : ""}">Year 8</button><button data-year="9" class="${YEAR === 9 ? "on" : ""}">Year 9</button><button data-year="10" class="${YEAR === 10 ? "on" : ""}">Year 10</button><button data-year="11" class="${YEAR === 11 ? "on" : ""}">Year 11</button><button data-year="12" class="${YEAR === 12 ? "on" : ""}">Year 12</button></div>
 
     <section class="daily"><div><div class="eyebrow">🎯 Daily challenge · ${todayKey()}</div>
       ${daily ? `<h2>${daily.correct ? "You nailed today's challenge ✅" : "Done for today ✅"}</h2><p>A new question drops at midnight.</p>`
@@ -438,9 +442,9 @@ function renderHome() {
     <div class="yearchips" id="vidSubj">${VID_SUBJECTS.map(([k, l]) => `<button data-vsubj="${k}" class="${k === VID_SUBJ ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="topicgrid" id="vidGrid">${vidGridHTML()}</div>
 
-    <div class="sechd"><h2>📚 Textbook</h2><span class="muted">${YEAR >= 11 ? "VCE Units 1 &amp; 2" : "Victorian Curriculum 2.0"}</span></div>
+    <div class="sechd"><h2>📚 Textbook</h2><span class="muted">${YEAR >= 12 ? "VCE Units 3 &amp; 4" : YEAR >= 11 ? "VCE Units 1 &amp; 2" : "Victorian Curriculum 2.0"}</span></div>
     <section class="tbbanner"><div><div class="eyebrow">Year ${YEAR} · Maths, English, Science + Humanities · ${BOOKS(YEAR).reduce((n, b) => n + b.chapters.length, 0)} chapters</div><h2>Your whole year, in one place</h2>
-      <p class="muted" style="margin:4px 0 0">Lessons, diagrams and practice questions for every core Year ${YEAR} subject: Maths, English, Science, History, Geography, Civics and Economics.</p></div>
+      <p class="muted" style="margin:4px 0 0">Lessons, diagrams and practice questions for every core Year ${YEAR} subject: ${YEAR >= 12 ? "Maths Methods, English, Biology, Chemistry, Physics, Legal Studies, Economics and Revolutions" : YEAR >= 11 ? "Maths Methods, English, Biology, Chemistry, Physics, Legal Studies, Economics and Modern History" : "Maths, English, Science, History, Geography, Civics and Economics"}.</p></div>
       <button class="btn grad" id="tbOpen">Open the textbook</button></section>
   </main>`);
   bindBar();
@@ -707,8 +711,41 @@ const TOPICS11 = [
       <div class="ex">P(2 red from 5 red, 3 blue) = ⁵C₂/⁸C₂ = 10/28 = 5/14</div>
       <div class="tip">💡 0! = 1, and ⁿCᵣ = ⁿCₙ₋ᵣ.</div>` }
 ];
-const curTopics = () => YEAR === 11 ? TOPICS11 : YEAR === 10 ? TOPICS10 : YEAR === 9 ? TOPICS9 : YEAR === 8 ? TOPICS8 : TOPICS;
-const topicById = id => TOPICS.find(t => t.id === id) || TOPICS8.find(t => t.id === id) || TOPICS9.find(t => t.id === id) || TOPICS10.find(t => t.id === id) || TOPICS11.find(t => t.id === id);
+const m12gen = id => () => { const ch = window.TB_MATHS12 && window.TB_MATHS12.chapters.find(c => c.id === id); return ch ? ch.gen() : genQ(); };
+const TOPICS12 = [
+  { id: "chain12", year: 12, name: "Chain, product and quotient rules", icon: "⛓️", blurb: "Differentiate anything", gen: m12gen("m12c1"),
+    lesson: `<p><b>Chain:</b> d/dx f(g(x)) = f′(g(x)) × g′(x).</p><div class="ex">(3x + 1)⁵ → 5(3x + 1)⁴ × 3 = 15(3x + 1)⁴</div>
+      <p><b>Product:</b> (uv)′ = u′v + uv′.</p><div class="ex">x²eˣ → 2xeˣ + x²eˣ</div>
+      <p><b>Quotient:</b> (u/v)′ = (u′v − uv′)/v².</p><div class="ex">x/(x + 2) → 2/(x + 2)²</div>
+      <div class="tip">💡 Inside a function → chain. Multiplied → product. Divided → quotient.</div>` },
+  { id: "deriv12", year: 12, name: "Derivatives of eˣ, ln and trig", icon: "🧮", blurb: "The standard derivatives", gen: m12gen("m12c2"),
+    lesson: `<p>d/dx eᵏˣ = keᵏˣ · d/dx ln(ax + b) = a/(ax + b)</p>
+      <p>d/dx sin(kx) = k cos(kx) · d/dx cos(kx) = −k sin(kx)</p>
+      <div class="ex">y = 3e²ˣ → y′ = 6e²ˣ · y = cos(4x) → y′ = −4 sin(4x)</div>
+      <div class="tip">💡 Only cos picks up a minus sign.</div>` },
+  { id: "integ12", year: 12, name: "Definite integrals and area", icon: "▦", blurb: "F(b) − F(a)", gen: m12gen("m12c6"),
+    lesson: `<p>∫ₐᵇ f(x) dx = F(b) − F(a), where F is an antiderivative of f.</p>
+      <div class="ex">∫₁³ 2x dx = [x²]₁³ = 9 − 1 = 8</div>
+      <p>Area below the x-axis gives a negative integral: split at the x-intercepts for total area.</p>
+      <div class="tip">💡 Area between curves = ∫ (top − bottom) dx.</div>` },
+  { id: "logs12", year: 12, name: "Exponential and log equations", icon: "📈", blurb: "Solve with ln", gen: m12gen("m12f3"),
+    lesson: `<p>eˣ and ln x undo each other: e^(ln x) = x and ln(eˣ) = x.</p>
+      <div class="ex">e²ˣ = 7 → 2x = ln 7 → x = ½ ln 7</div>
+      <div class="ex">log₃(x − 1) = 2 → x − 1 = 9 → x = 10</div>
+      <div class="tip">💡 Check the inside of every log is positive.</div>` },
+  { id: "binom12", year: 12, name: "Binomial distribution", icon: "🪙", blurb: "n trials, two outcomes", gen: m12gen("m12p2"),
+    lesson: `<p>X ~ Bi(n, p): Pr(X = x) = ⁿCₓ pˣ(1 − p)ⁿ⁻ˣ</p>
+      <div class="ex">E(X) = np · Var(X) = np(1 − p)</div>
+      <div class="ex">Pr(X ≥ 1) = 1 − (1 − p)ⁿ</div>
+      <div class="tip">💡 Needs fixed n, independent trials and the same p each time.</div>` },
+  { id: "normal12", year: 12, name: "Normal distribution", icon: "🔔", blurb: "68–95–99.7 and z-scores", gen: m12gen("m12p4"),
+    lesson: `<p>About 68% of values lie within 1 sd of the mean, 95% within 2, 99.7% within 3.</p>
+      <div class="ex">z = (x − μ)/σ</div>
+      <p>Symmetry: Pr(Z &lt; −a) = Pr(Z &gt; a) = 1 − Pr(Z &lt; a).</p>
+      <div class="tip">💡 Sketch the bell curve and shade before calculating.</div>` }
+];
+const curTopics = () => YEAR === 12 ? TOPICS12 : YEAR === 11 ? TOPICS11 : YEAR === 10 ? TOPICS10 : YEAR === 9 ? TOPICS9 : YEAR === 8 ? TOPICS8 : TOPICS;
+const topicById = id => TOPICS.find(t => t.id === id) || TOPICS8.find(t => t.id === id) || TOPICS9.find(t => t.id === id) || TOPICS10.find(t => t.id === id) || TOPICS11.find(t => t.id === id) || TOPICS12.find(t => t.id === id);
 
 function mountPractice(el, topic) {
   const N = topic.n || 5; let q, n = 0, right = 0, ans = [];
@@ -822,14 +859,20 @@ const CH_VIDEOS = {
   e11a2: { v: "O2dEuMFR8kw", t: "What Aristotle and Joshua Bell can teach us about persuasion", by: "TED-Ed" },
   s11b3: { v: "zrKdz93WlVk", t: "Mitosis vs. meiosis: side by side comparison", by: "Amoeba Sisters" },
   s11p5: { v: "JGO_zDWmkvk", t: "Newton's 3 laws, with a bicycle", by: "TED-Ed" },
-  h11m1: { v: "Cd2ch4XV84s", t: "How World War I Started", by: "Crash Course" }
+  h11m1: { v: "Cd2ch4XV84s", t: "How World War I Started", by: "Crash Course" },
+  e12a1: { v: "O2dEuMFR8kw", t: "What Aristotle and Joshua Bell can teach us about persuasion", by: "TED-Ed" },
+  e12a3: { v: "eIho2S0ZahI", t: "How to speak so that people want to listen", by: "TED" },
+  s12b5: { v: "PSRJfaAYkW4", t: "How does your immune system work?", by: "TED-Ed" },
+  s12b6: { v: "mZt1Gn0R22Q", t: "Myths and misconceptions about evolution", by: "TED-Ed" },
+  s12c2: { v: "9OVtk6G2TnQ", t: "How batteries work", by: "TED-Ed" },
+  s12p1: { v: "JGO_zDWmkvk", t: "Newton's 3 laws, with a bicycle", by: "TED-Ed" }
 };
 const vidEmbed = (id, title) => `<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0" title="${esc(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
 const vidCredit = vd => `<p class="muted" style="margin:0;font-size:13px">Video by ${esc(vd.by)}. Not loading? <a href="https://www.youtube.com/watch?v=${vd.v}" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>`;
 const VID_SUBJECTS = [["maths", "🧮 Maths"], ["eng", "📝 English"], ["sci", "🔬 Science"], ["hum", "🌏 Humanities"]];
 let VID_SUBJ = "maths";
 const bandBook = TB => TB.key === "sci" || TB.key === "hum";
-function subjBook(subj, y) { return BOOKS(y).find(b => b.key.replace(/(8|9|10|11)$/, "") === subj); }
+function subjBook(subj, y) { return BOOKS(y).find(b => b.key.replace(/(8|9|10|11|12)$/, "") === subj); }
 function vidGridHTML() {
   if (VID_SUBJ === "maths") return curTopics().filter(t => t.vid).map(t => `<button class="vcard" data-video="${t.id}"><span class="vthumb" style="background-image:url('https://i.ytimg.com/vi/${t.vid}/hqdefault.jpg')"></span><span class="vb"><b>${esc(t.name)}</b><span class="muted" style="font-size:13px">${esc(t.vt)}${t.vd ? " · " + t.vd : ""}</span></span></button>`).join("");
   const TB = subjBook(VID_SUBJ, YEAR); if (!TB) return `<p class="muted">This textbook hasn't loaded yet.</p>`;
@@ -861,7 +904,7 @@ function videoPage(ch, TB) {
 /* ---------- Textbook ---------- */
 const TB_VIDEO = { n1: "sq", n5: "frac", n6: "ooo", n7: "pct", n8: "neg", a3: "alg" };
 if (window.TB_MATHS) Object.assign(window.TB_MATHS, { key: "maths", short: "Maths", icon: "🧮" });
-const BOOKS = y => ((y || 7) === 11 ? [window.TB_MATHS11, window.TB_ENG11, window.TB_SCI11, window.TB_HUM11] : (y || 7) === 10 ? [window.TB_MATHS10, window.TB_ENG10, window.TB_SCI10, window.TB_HUM10] : (y || 7) === 9 ? [window.TB_MATHS9, window.TB_ENG9, window.TB_SCI9, window.TB_HUM9] : (y || 7) === 8 ? [window.TB_MATHS8, window.TB_ENG8, window.TB_SCI, window.TB_HUM8 || window.TB_HUM] : [window.TB_MATHS, window.TB_ENG, window.TB_SCI, window.TB_HUM]).filter(Boolean);
+const BOOKS = y => ((y || 7) === 12 ? [window.TB_MATHS12, window.TB_ENG12, window.TB_SCI12, window.TB_HUM12] : (y || 7) === 11 ? [window.TB_MATHS11, window.TB_ENG11, window.TB_SCI11, window.TB_HUM11] : (y || 7) === 10 ? [window.TB_MATHS10, window.TB_ENG10, window.TB_SCI10, window.TB_HUM10] : (y || 7) === 9 ? [window.TB_MATHS9, window.TB_ENG9, window.TB_SCI9, window.TB_HUM9] : (y || 7) === 8 ? [window.TB_MATHS8, window.TB_ENG8, window.TB_SCI, window.TB_HUM8 || window.TB_HUM] : [window.TB_MATHS, window.TB_ENG, window.TB_SCI, window.TB_HUM]).filter(Boolean);
 let TB_YEAR = null;
 const BOOK_INTRO = {
   maths: n => `${n} chapters covering every Level 7 maths content description. Each one has a lesson and 8 practice questions.`,
@@ -872,6 +915,10 @@ const BOOK_INTRO = {
   maths11: n => `${n} chapters on VCE Mathematical Methods Units 1 and 2: coordinate geometry, quadratics, polynomials, functions and inverses, transformations, exponentials, logarithms, the unit circle, circular functions, rates of change, differentiation, tangents and stationary points, antidifferentiation, probability and counting.`,
   eng11: n => `${n} chapters on VCE English Units 1 and 2: reading and exploring texts, crafting your own texts with commentaries, and exploring argument in contemporary issues.`,
   sci11: n => `${n} chapters covering the core of VCE Biology, Chemistry and Physics Units 1 and 2: cells, membranes, homeostasis, inheritance, atomic structure, bonding, the mole, water and acids, redox, heat, circuits, nuclear physics, motion and momentum.`,
+  maths12: n => `${n} chapters on VCE Mathematical Methods Units 3 and 4: transformations, composite and inverse functions, exponentials and logs, circular functions, the chain, product and quotient rules, derivatives, stationary points, optimisation, antidifferentiation, definite integrals, discrete and continuous random variables, the binomial and normal distributions, and confidence intervals.`,
+  eng12: n => `${n} chapters on VCE English Units 3 and 4: reading and responding to set texts, analytical essays, creating texts with mentor texts and commentaries, analysing argument, your point of view presentation, and exam strategies.`,
+  sci12: n => `${n} chapters covering the core of VCE Biology, Chemistry and Physics Units 3 and 4: protein synthesis, gene regulation, DNA tools, photosynthesis and respiration, immunity, evolution, fuels, electrochemistry, equilibrium, organic chemistry and analysis, motion, fields, electricity generation, light and matter, and special relativity.`,
+  hum12: n => `${n} chapters covering the core of VCE Legal Studies, Economics and History: Revolutions Units 3 and 4: criminal and civil justice, parliament and the Constitution, law reform, markets, macroeconomic goals, the international economy, budgetary, monetary and aggregate supply policies, and the French and Russian revolutions.`,
   hum11: n => `${n} chapters covering the core of VCE Legal Studies, Economics and Modern History Units 1 and 2: criminal and civil law, sanctions, remedies, human rights, scarcity, markets, behavioural economics, living standards, WWI, the Russian Revolution, fascism, the Cold War and decolonisation.`,
   maths10: n => `${n} chapters covering every Level 10 maths content description: factorising, exponent laws, algebraic fractions, quadratics, inequalities, simultaneous equations, growth and decay, algorithms, composite solids, logarithmic scales, trigonometry, circle theorems, networks, box plots, scatterplots and conditional probability.`,
   eng10: n => `${n} chapters covering every Level 10 English content description: inclusive and evaluative language, syntax and style, film and image techniques, interpretation, voice, intertextuality, analytical and comparative essays, speeches and editing.`,
@@ -886,10 +933,10 @@ const BOOK_INTRO = {
 };
 async function renderTextbook(key, year) {
   TB_YEAR = year || TB_YEAR || YEAR; const books = BOOKS(TB_YEAR); const TB = books.find(b => b.key === key) || books[0];
-  if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">These files didn't load. Check they're in the right folder, then commit + push:</p><ul>${[["TB_MATHS","year7/textbook-maths.js"],["TB_MATHS8","year8/textbook-maths8.js"],["TB_ENG","year7/textbook-english.js"],["TB_ENG8","year8/textbook-english8.js"],["TB_SCI","year7/textbook-science.js"],["TB_HUM","year7/textbook-humanities.js"],["TB_HUM8","year8/textbook-humanities8.js"],["TB_MATHS9","year9/textbook-maths9.js"],["TB_ENG9","year9/textbook-english9.js"],["TB_SCI9","year9/textbook-science9.js"],["TB_HUM9","year9/textbook-humanities9.js"],["TB_MATHS10","year10/textbook-maths10.js"],["TB_ENG10","year10/textbook-english10.js"],["TB_SCI10","year10/textbook-science10.js"],["TB_HUM10","year10/textbook-humanities10.js"],["TB_MATHS11","year11/textbook-maths11.js"],["TB_ENG11","year11/textbook-english11.js"],["TB_SCI11","year11/textbook-science11.js"],["TB_HUM11","year11/textbook-humanities11.js"]].map(([g, f]) => `<li>${window[g] ? "✅" : "❌"} ${f}</li>`).join("")}</ul></div></main>`); bindBar(); return; }
+  if (!TB) { view(`${bar()}<main class="wrap narrow"><div class="card"><h2>Textbook not found</h2><p class="muted">These files didn't load. Check they're in the right folder, then commit + push:</p><ul>${[["TB_MATHS","year7/textbook-maths.js"],["TB_MATHS8","year8/textbook-maths8.js"],["TB_ENG","year7/textbook-english.js"],["TB_ENG8","year8/textbook-english8.js"],["TB_SCI","year7/textbook-science.js"],["TB_HUM","year7/textbook-humanities.js"],["TB_HUM8","year8/textbook-humanities8.js"],["TB_MATHS9","year9/textbook-maths9.js"],["TB_ENG9","year9/textbook-english9.js"],["TB_SCI9","year9/textbook-science9.js"],["TB_HUM9","year9/textbook-humanities9.js"],["TB_MATHS10","year10/textbook-maths10.js"],["TB_ENG10","year10/textbook-english10.js"],["TB_SCI10","year10/textbook-science10.js"],["TB_HUM10","year10/textbook-humanities10.js"],["TB_MATHS11","year11/textbook-maths11.js"],["TB_ENG11","year11/textbook-english11.js"],["TB_SCI11","year11/textbook-science11.js"],["TB_HUM11","year11/textbook-humanities11.js"],["TB_MATHS12","year12/textbook-maths12.js"],["TB_ENG12","year12/textbook-english12.js"],["TB_SCI12","year12/textbook-science12.js"],["TB_HUM12","year12/textbook-humanities12.js"]].map(([g, f]) => `<li>${window[g] ? "✅" : "❌"} ${f}</li>`).join("")}</ul></div></main>`); bindBar(); return; }
   view(`${bar()}<main class="wrap narrow">
-    <div class="pagehd"><div><div class="eyebrow">📚 Cltch Textbook · ${TB_YEAR >= 11 ? "VCE Units 1 &amp; 2" : "Victorian Curriculum 2.0"}</div><h1>Year ${TB_YEAR} ${esc(TB_YEAR >= 11 && TB.key.startsWith("maths") ? "Maths Methods" : TB.short)}</h1></div><button class="btn ghost sm" id="tbBack">All games</button></div>
-    <div class="yearchips">${[7, 8, 9, 10, 11].map(y => `<button data-tbyear="${y}" class="${y === TB_YEAR ? "on" : ""}">Year ${y}</button>`).join("")}</div>
+    <div class="pagehd"><div><div class="eyebrow">📚 Cltch Textbook · ${TB_YEAR >= 12 ? "VCE Units 3 &amp; 4" : TB_YEAR >= 11 ? "VCE Units 1 &amp; 2" : "Victorian Curriculum 2.0"}</div><h1>Year ${TB_YEAR} ${esc(TB_YEAR >= 11 && TB.key.startsWith("maths") ? "Maths Methods" : TB.short)}</h1></div><button class="btn ghost sm" id="tbBack">All games</button></div>
+    <div class="yearchips">${[7, 8, 9, 10, 11, 12].map(y => `<button data-tbyear="${y}" class="${y === TB_YEAR ? "on" : ""}">Year ${y}</button>`).join("")}</div>
     <div class="yearchips">${books.map(b => `<button data-book="${b.key}" class="${b.key === TB.key ? "on" : ""}">${b.icon} ${esc(b.short)}</button>`).join("")}</div>
     <p class="muted" style="margin:0">${(BOOK_INTRO[TB.key] || (n => n + " chapters."))(TB.chapters.length)}${TB_YEAR === 8 && TB.key === "sci" ? " This band covers Years 7 and 8, so the same book works for both years." : ""}</p>
     ${TB.units.map(u => `<div class="sechd"><h2>${esc(u.name)}</h2><span class="muted">${u.chapters.length} chapter${u.chapters.length > 1 ? "s" : ""}</span></div>
@@ -897,7 +944,7 @@ async function renderTextbook(key, year) {
     <p class="muted" style="font-size:12px;margin:14px 0 0">Chapters follow the ${esc(TB.curriculum)}. Content descriptions © VCAA. Lessons and questions are written for Cltch.</p></main>`);
   bindBar(); $("#tbBack").onclick = renderHome;
   document.querySelectorAll("[data-book]").forEach(b => b.onclick = () => renderTextbook(b.dataset.book));
-  document.querySelectorAll("[data-tbyear]").forEach(b => b.onclick = () => { const y = +b.dataset.tbyear; const base = TB.key.replace(/(8|9|10|11)$/, ""); const same = [base + (y > 7 ? y : ""), base].find(k => BOOKS(y).some(x => x.key === k)) || null; renderTextbook(same, y); });
+  document.querySelectorAll("[data-tbyear]").forEach(b => b.onclick = () => { const y = +b.dataset.tbyear; const base = TB.key.replace(/(8|9|10|11|12)$/, ""); const same = [base + (y > 7 ? y : ""), base].find(k => BOOKS(y).some(x => x.key === k)) || null; renderTextbook(same, y); });
   document.querySelectorAll("[data-ch]").forEach(b => b.onclick = () => renderChapter(TB.chapters.find(c => c.id === b.dataset.ch), TB));
   const r = await sb.from("answers").select("category,correct").like("category", "TB:%").limit(1000);
   if (r.error || !r.data) return;
@@ -1182,7 +1229,7 @@ function renderProfile() {
 
 /* ---------- Year level ---------- */
 let YEAR = 7;
-const genQ = () => (YEAR === 11 && window.CLTCH_GEN11) ? window.CLTCH_GEN11() : (YEAR === 10 && window.CLTCH_GEN10) ? window.CLTCH_GEN10() : (YEAR === 9 && window.CLTCH_GEN9) ? window.CLTCH_GEN9() : (YEAR === 8 && window.CLTCH_GEN8) ? window.CLTCH_GEN8() : gen7();
+const genQ = () => (YEAR === 12 && window.CLTCH_GEN12) ? window.CLTCH_GEN12() : (YEAR === 11 && window.CLTCH_GEN11) ? window.CLTCH_GEN11() : (YEAR === 10 && window.CLTCH_GEN10) ? window.CLTCH_GEN10() : (YEAR === 9 && window.CLTCH_GEN9) ? window.CLTCH_GEN9() : (YEAR === 8 && window.CLTCH_GEN8) ? window.CLTCH_GEN8() : gen7();
 async function setYear(y) {
   if (y === YEAR) return;
   YEAR = y; profile.year_level = y; renderHome();
