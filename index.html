@@ -384,7 +384,7 @@ function renderAuth(msg) {
       if (mode === "signup") {
         const nick = $("#nick").value.trim();
         if (!nick) throw new Error("Add a nickname so we know what to call you.");
-        const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { data: { nickname: nick, year_level: 7 }, emailRedirectTo: location.origin } });
+        const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { data: { nickname: nick, year_level: 7 }, emailRedirectTo: location.origin + location.pathname } });
         if (error) throw error;
         if (data.user && data.user.identities && data.user.identities.length === 0) throw new Error("That email already has an account. Try logging in.");
         if (!data.session) { renderCheck(em); return; }
